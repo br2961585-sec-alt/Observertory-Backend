@@ -29,6 +29,30 @@ function resolveEffectivePerm(capData, fallback) {
   return 'Allow';
 }
 
+function InspectorIcon({ iconUrl }) {
+  const [failed, setFailed] = useState(false);
+
+  if (iconUrl && !failed) {
+    return (
+      <div className="w-9 h-9 rounded-xl bg-[#0f172a] border-2 border-[var(--border-color)] shadow-[2px_2px_0_var(--shadow-color)] flex items-center justify-center shrink-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={iconUrl}
+          alt=""
+          className="w-5 h-5 object-contain"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-9 h-9 rounded-xl bg-[var(--accent-orange)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0_var(--shadow-color)] flex items-center justify-center shrink-0">
+      <Layers className="w-4 h-4" />
+    </div>
+  );
+}
+
 /**
  * Inspector Panel Component
  * Sliding drawer displaying real V2 telemetry, ConsentStore/WASAPI hardware permissions,
@@ -156,16 +180,7 @@ export default function InspectorPanel() {
       {/* Inspector Header */}
       <div className="h-16 bg-[var(--card-bg)] border-b-2 border-[var(--border-color)] px-4 sm:px-5 flex items-center justify-between gap-2 shrink-0 select-none">
         <div className="flex items-center gap-3 min-w-0">
-          {selectedNode.iconUrl ? (
-            <div className="w-9 h-9 rounded-xl bg-[#0f172a] border-2 border-[var(--border-color)] shadow-[2px_2px_0_var(--shadow-color)] flex items-center justify-center shrink-0 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={selectedNode.iconUrl} alt="" className="w-5 h-5 object-contain" />
-            </div>
-          ) : (
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-orange)] text-white border-2 border-[var(--border-color)] shadow-[2px_2px_0_var(--shadow-color)] flex items-center justify-center shrink-0">
-              <Layers className="w-4 h-4" />
-            </div>
-          )}
+          <InspectorIcon key={selectedNode.iconUrl || selectedNode.id} iconUrl={selectedNode.iconUrl} />
           <div className="min-w-0">
             <div className="font-extrabold text-[var(--foreground)] text-xs sm:text-sm truncate uppercase tracking-wide">
               {selectedNode.app_name}

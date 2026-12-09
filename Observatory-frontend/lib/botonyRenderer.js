@@ -1124,7 +1124,7 @@ export function mountBotonyRadar({
       <div class="hud-accent"></div>
       <div class="hud-body">
         <div class="hud-title-row">
-          ${node.iconUrl ? `<img class="hud-app-icon" src="${escapeHtml(node.iconUrl)}" alt="">` : ''}
+          ${node.iconUrl ? `<img class="hud-app-icon" src="${escapeHtml(node.iconUrl)}" alt="" onerror="this.style.display='none'">` : ''}
           <span class="hud-title">${escapeHtml(node.app_name || node.process_name)}</span>
           ${active ? '<span class="hud-live">live</span>' : ''}
           ${isExpanded ? '<button type="button" class="hud-close" data-action="close-expanded" aria-label="Close">×</button>' : ''}

@@ -8,7 +8,7 @@ import { useObservatory } from '../../context/ObservatoryContext';
  * Houses live System Pulse summary, search filtering, and tracked application cards.
  */
 export default function Sidebar({ children, className = '' }) {
-  const { isSimulating, meta, controlCaps } = useObservatory();
+  const { isSimulating, meta, controlCaps, hostInfo } = useObservatory();
 
   return (
     <aside
@@ -36,8 +36,14 @@ export default function Sidebar({ children, className = '' }) {
             {controlCaps?.control_enabled ? 'ACTIVE' : isSimulating ? 'READ-ONLY' : 'PAUSED'}
           </strong>
         </span>
-        <span className="text-[var(--subtle-text)] truncate max-w-[140px]">
-          {meta?.active_user ? `USER: ${meta.active_user}` : 'LOCAL HOST'}
+        <span className="text-[var(--subtle-text)] truncate max-w-[160px]">
+          {meta?.active_user
+            ? hostInfo?.snapshotMismatch
+              ? `SNAPSHOT: ${meta.active_user}`
+              : `USER: ${meta.active_user}`
+            : hostInfo?.localUser
+            ? `HOST: ${hostInfo.localUser}`
+            : 'LOCAL HOST'}
         </span>
       </div>
     </aside>

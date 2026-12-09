@@ -66,6 +66,7 @@ function subscribeTheme(callback) {
 export function ObservatoryProvider({ children }) {
   const [telemetry, setTelemetry] = useState(null);
   const [telemetryStatus, setTelemetryStatus] = useState('connecting');
+  const [hostInfo, setHostInfo] = useState(null);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [visibleLayers, setVisibleLayers] = useState([1, 2, 3, 4]);
   const [isSimulating, setIsSimulating] = useState(true);
@@ -76,6 +77,7 @@ export function ObservatoryProvider({ children }) {
   const [controlCaps, setControlCaps] = useState({
     control_enabled: false,
     token: null,
+    port: null,
     can_terminate: false,
     can_toggle_permissions: false,
   });
@@ -123,9 +125,13 @@ export function ObservatoryProvider({ children }) {
           control_enabled: Boolean(caps.control_enabled),
           token: caps.token || null,
           pid: caps.pid || null,
+          port: caps.port || null,
           can_terminate: Boolean(caps.can_terminate),
           can_toggle_permissions: Boolean(caps.can_toggle_permissions),
         });
+        if (caps.host) {
+          setHostInfo((prev) => prev || caps.host);
+        }
       }
     } catch {
       // Static collector-only mode without --serve control server
@@ -148,6 +154,9 @@ export function ObservatoryProvider({ children }) {
     engine.onUpdate((payload) => {
       setTelemetry(payload);
       setTelemetryStatus(payload?.freshness || 'live');
+      if (payload?.host) {
+        setHostInfo(payload.host);
+      }
     });
 
     const capsTimer = window.setTimeout(() => {
@@ -343,6 +352,7 @@ export function ObservatoryProvider({ children }) {
   const value = {
     telemetry,
     telemetryStatus,
+    hostInfo,
     meta: telemetry?.meta || null,
     skeleton: telemetry?.skeleton || null,
     fileSummary: telemetry?.file_summary || null,

@@ -75,6 +75,8 @@ function AppAvatar({ app }) {
 export default function ProcessList() {
   const {
     filteredApps,
+    telemetry,
+    telemetryStatus,
     selectedNodeId,
     selectNode,
     filterQuery,
@@ -147,8 +149,12 @@ export default function ProcessList() {
       <div className="space-y-2">
         {sortedApps.length === 0 ? (
           <EmptyState
-            title="No Applications"
-            description="No tracked process matches the active filter or enabled rings."
+            title={!telemetry && telemetryStatus === 'offline' ? 'Waiting for Collector' : 'No Applications'}
+            description={
+              !telemetry && telemetryStatus === 'offline'
+                ? 'Start the backend via start_full_dashboard.bat (or python acquired.py 1.5 --serve) to stream live Windows apps.'
+                : 'No tracked process matches the active filter or enabled rings.'
+            }
             actionLabel={filterQuery || privacyFilter !== 'running' ? 'Reset Filters' : undefined}
             onAction={
               filterQuery || privacyFilter !== 'running'

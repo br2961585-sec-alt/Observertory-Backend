@@ -18,7 +18,7 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Dropdown from '../../components/ui/Dropdown';
 import { useObservatory } from '../../context/ObservatoryContext';
-import { RING_CONFIG } from '../../lib/telemetryAdapter';
+import { getRingConfigForSkeleton } from '../../lib/telemetryAdapter';
 
 const INTERVAL_OPTIONS = [
   { label: '500ms (High Frequency)', ms: 500 },
@@ -32,6 +32,7 @@ export default function SettingsPage() {
     meta,
     skeleton,
     controlCaps,
+    hostInfo,
     visibleLayers,
     toggleLayer,
     isSimulating,
@@ -43,6 +44,8 @@ export default function SettingsPage() {
     setTheme,
     resetThemeToSystem,
   } = useObservatory();
+
+  const ringConfig = getRingConfigForSkeleton(skeleton);
 
   const [saveMessage, setSaveMessage] = useState('');
 
@@ -143,7 +146,7 @@ export default function SettingsPage() {
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {RING_CONFIG.map((layer) => {
+            {ringConfig.map((layer) => {
               const isVisible = visibleLayers.includes(layer.id);
               return (
                 <button
@@ -216,11 +219,13 @@ export default function SettingsPage() {
               <div className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5">
                 <span className="text-[var(--subtle-text)]">Active Windows User:</span>
                 <span className="font-bold text-[var(--foreground)]">
-                  {meta?.active_user || '—'}
+                  {meta?.active_user || hostInfo?.localUser || '—'}
                 </span>
               </div>
               <div className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5">
-                <span className="text-[var(--subtle-text)]">Control API (:8765):</span>
+                <span className="text-[var(--subtle-text)]">
+                  Control API ({controlCaps.port ? `:${controlCaps.port}` : '8765–8775'}):
+                </span>
                 <span className="font-bold text-[var(--accent-orange)]">
                   {controlCaps.control_enabled ? `Connected (PID ${controlCaps.pid || '?'})` : 'Offline'}
                 </span>

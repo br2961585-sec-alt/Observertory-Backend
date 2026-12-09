@@ -1,16 +1,18 @@
 import { NextResponse } from 'next/server';
-import { readCollectorSnapshot } from '../../../lib/backendBridge';
+import { readCollectorEnvelope, getHostEnvironment } from '../../../lib/backendBridge';
 
 const STALE_THRESHOLD_S = 5;
 const OFFLINE_THRESHOLD_S = 15;
 
 export async function GET() {
-  const data = await readCollectorSnapshot();
+  const { data, source } = await readCollectorEnvelope();
   if (!data || !Array.isArray(data.apps)) {
     return NextResponse.json(
       {
         freshness: 'offline',
         error: 'collector_unavailable',
+        source,
+        host: getHostEnvironment(null, 'offline'),
       },
       {
         status: 503,
@@ -35,6 +37,8 @@ export async function GET() {
     {
       ...data,
       freshness,
+      source,
+      host: getHostEnvironment(data, freshness),
     },
     {
       headers: {

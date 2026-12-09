@@ -5,15 +5,34 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function resolveAssemblyPath() {
-  const candidates = [
-    process.env.OBSERVATORY_BACKEND_DIR &&
-      path.join(process.env.OBSERVATORY_BACKEND_DIR, 'assembly.js'),
-    path.resolve(__dirname, '../assembly.js'),
-    path.resolve(__dirname, 'observatory-backend/assembly.js'),
-    path.resolve(__dirname, '../../backend-v2/assembly.js'),
-  ].filter(Boolean);
+  const walked = [];
+  let cursor = __dirname;
+  for (let i = 0; i <= 3; i += 1) {
+    walked.push(path.join(cursor, 'assembly.js'));
+    walked.push(path.join(cursor, 'observatory-backend', 'assembly.js'));
+    const parent = path.dirname(cursor);
+    if (!parent || parent === cursor) break;
+    cursor = parent;
+  }
 
-  return candidates.find((candidate) => fs.existsSync(candidate)) || candidates[0];
+  const candidates = Array.from(
+    new Set(
+      [
+        process.env.OBSERVATORY_BACKEND_DIR &&
+          path.join(process.env.OBSERVATORY_BACKEND_DIR, 'assembly.js'),
+        ...walked,
+        path.resolve(__dirname, '../../backend-v2/assembly.js'),
+      ].filter(Boolean)
+    )
+  );
+
+  const match = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!match) {
+    throw new Error(
+      '[Observatory] Could not locate V2 backend assembly.js. Set OBSERVATORY_BACKEND_DIR or run Observatory-frontend inside the observatory-backend repository.'
+    );
+  }
+  return match;
 }
 
 function excludeAssemblyFromLoaders(rules, assemblyAbs) {
@@ -57,14 +76,20 @@ function excludeAssemblyFromLoaders(rules, assemblyAbs) {
   }
 }
 
+const assemblyPath = resolveAssemblyPath();
+const backendRoot = path.dirname(assemblyPath);
+const tracingRoot = path.relative(__dirname, backendRoot).startsWith('..')
+  ? backendRoot
+  : __dirname;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingRoot: path.resolve(__dirname, '..'),
+  outputFileTracingRoot: tracingRoot,
   experimental: {
     externalDir: true,
   },
   webpack: (config) => {
-    const assemblyAbs = path.resolve(resolveAssemblyPath());
+    const assemblyAbs = path.resolve(assemblyPath);
     config.resolve.alias['@observatory-assembly'] = assemblyAbs;
     excludeAssemblyFromLoaders(config.module.rules, assemblyAbs);
     return config;

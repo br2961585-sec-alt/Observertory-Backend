@@ -1,28 +1,50 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { NextResponse } from 'next/server';
 
-const DEFAULT_PORTS = [8765, 8766, 8767, 8768, 8769, 8770];
+// Match acquired.py's fallback bind range (default 8765 .. 8775)
+const DEFAULT_PORTS = Array.from({ length: 11 }, (_, idx) => 8765 + idx);
+const STALE_SNAPSHOT_S = 15;
 
 let cachedControlUrl = null;
 let cachedControlToken = null;
 
+function walkUpCandidates(startDir, maxDepth = 3) {
+  const dirs = [];
+  let cursor = path.resolve(startDir);
+  for (let i = 0; i <= maxDepth; i += 1) {
+    dirs.push(cursor);
+    dirs.push(path.join(cursor, 'observatory-backend'));
+    const parent = path.dirname(cursor);
+    if (!parent || parent === cursor) break;
+    cursor = parent;
+  }
+  return dirs;
+}
+
 /**
- * Resolve the root directory of the untouched V2 backend.
+ * Resolve the root directory of the untouched V2 backend cleanly from any launch folder.
  */
 export function resolveBackendDir() {
-  const candidates = [
-    process.env.OBSERVATORY_BACKEND_DIR,
-    path.resolve(process.cwd(), '..'),
-    path.join(process.cwd(), 'observatory-backend'),
-    path.resolve(process.cwd(), '../../backend-v2'),
-  ].filter(Boolean);
+  const candidates = Array.from(
+    new Set(
+      [
+        process.env.OBSERVATORY_BACKEND_DIR,
+        ...walkUpCandidates(process.cwd(), 3),
+        path.resolve(process.cwd(), '../../backend-v2'),
+      ].filter(Boolean)
+    )
+  );
 
   for (const dir of candidates) {
-    if (
-      fs.existsSync(path.join(dir, 'acquired.py')) ||
-      fs.existsSync(path.join(dir, 'collector.json'))
-    ) {
+    if (fs.existsSync(path.join(dir, 'acquired.py'))) {
+      return dir;
+    }
+  }
+
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'collector.json'))) {
       return dir;
     }
   }
@@ -32,13 +54,55 @@ export function resolveBackendDir() {
 
 export function resolveCollectorPath() {
   if (process.env.OBSERVATORY_COLLECTOR_PATH) {
-    return process.env.OBSERVATORY_COLLECTOR_PATH;
+    return path.resolve(process.env.OBSERVATORY_COLLECTOR_PATH);
   }
   return path.join(resolveBackendDir(), 'collector.json');
 }
 
 export function resolveIconsDir() {
+  if (process.env.OBSERVATORY_COLLECTOR_PATH) {
+    return path.join(path.dirname(resolveCollectorPath()), 'icons');
+  }
   return path.join(resolveBackendDir(), 'icons');
+}
+
+/**
+ * Inspect the local machine environment so UI can flag non-Windows hosts or
+ * stale repo snapshots captured on a different Windows user account.
+ */
+export function getHostEnvironment(snapshot = null, freshness = 'offline') {
+  let localUser = '';
+  try {
+    localUser = os.userInfo().username || '';
+  } catch {
+    localUser = process.env.USERNAME || process.env.USER || '';
+  }
+
+  const backendDir = resolveBackendDir();
+  const backendFound = fs.existsSync(path.join(backendDir, 'acquired.py'));
+  const assemblyFound =
+    fs.existsSync(path.join(backendDir, 'assembly.js')) ||
+    fs.existsSync(path.resolve(process.cwd(), 'observatory-backend', 'assembly.js'));
+
+  const snapshotUser =
+    snapshot?.meta?.active_user || snapshot?.skeleton?.ring4_active_user?.username || '';
+  const snapshotMismatch = Boolean(
+    snapshotUser &&
+      localUser &&
+      snapshotUser.toLowerCase() !== localUser.toLowerCase() &&
+      freshness === 'snapshot'
+  );
+
+  return {
+    isWindows: process.platform === 'win32',
+    platform: process.platform,
+    localUser,
+    hostname: os.hostname(),
+    backendFound,
+    assemblyFound,
+    snapshotUser,
+    snapshotMismatch,
+  };
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 600) {
@@ -51,6 +115,18 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 600) {
   }
 }
 
+async function checkControlBase(base, timeoutMs) {
+  const res = await fetchWithTimeout(`${base}/api/capabilities`, {}, timeoutMs);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const caps = await res.json();
+  if (!caps || !caps.control_enabled) {
+    throw new Error('Control disabled');
+  }
+  return { baseUrl: base, caps };
+}
+
 /**
  * Probe the loopback HTTP server started by `python acquired.py --serve`.
  */
@@ -58,66 +134,56 @@ export async function probeControlServer(forceRefresh = false) {
   if (process.env.OBSERVATORY_CONTROL_URL) {
     const base = process.env.OBSERVATORY_CONTROL_URL.replace(/\/+$/, '');
     try {
-      const res = await fetchWithTimeout(`${base}/api/capabilities`, {}, 800);
-      if (res.ok) {
-        const caps = await res.json();
-        cachedControlUrl = base;
-        cachedControlToken = caps?.token || null;
-        return { baseUrl: base, caps };
-      }
+      const hit = await checkControlBase(base, 800);
+      cachedControlUrl = hit.baseUrl;
+      cachedControlToken = hit.caps?.token || null;
+      return hit;
     } catch {
       return null;
     }
-    return null;
   }
 
   if (!forceRefresh && cachedControlUrl) {
     try {
-      const res = await fetchWithTimeout(`${cachedControlUrl}/api/capabilities`, {}, 450);
-      if (res.ok) {
-        const caps = await res.json();
-        cachedControlToken = caps?.token || null;
-        return { baseUrl: cachedControlUrl, caps };
-      }
+      const hit = await checkControlBase(cachedControlUrl, 450);
+      cachedControlToken = hit.caps?.token || null;
+      return hit;
     } catch {
       cachedControlUrl = null;
       cachedControlToken = null;
     }
   }
 
-  for (const port of DEFAULT_PORTS) {
-    const base = `http://127.0.0.1:${port}`;
-    try {
-      const res = await fetchWithTimeout(`${base}/api/capabilities`, {}, 300);
-      if (res.ok) {
-        const caps = await res.json();
-        if (caps && caps.control_enabled) {
-          cachedControlUrl = base;
-          cachedControlToken = caps.token || null;
-          return { baseUrl: base, caps };
-        }
-      }
-    } catch {
-      // Port inactive; continue probing next candidate
-    }
+  try {
+    const hit = await Promise.any(
+      DEFAULT_PORTS.map((port) => checkControlBase(`http://127.0.0.1:${port}`, 350))
+    );
+    cachedControlUrl = hit.baseUrl;
+    cachedControlToken = hit.caps?.token || null;
+    return hit;
+  } catch {
+    cachedControlUrl = null;
+    cachedControlToken = null;
+    return null;
   }
-
-  cachedControlUrl = null;
-  cachedControlToken = null;
-  return null;
 }
 
 /**
- * Read collector.json atomically from disk with brief retry, falling back to `--serve`.
+ * Read collector.json from disk with atomic-write retry, preferring live `--serve`
+ * HTTP when the disk file is missing, stale, or overridden via OBSERVATORY_CONTROL_URL.
  */
-export async function readCollectorSnapshot() {
+export async function readCollectorEnvelope() {
   const collectorPath = resolveCollectorPath();
+  let diskData = null;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       if (fs.existsSync(collectorPath)) {
         const raw = fs.readFileSync(collectorPath, 'utf8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.apps)) {
+          diskData = parsed;
+        }
       }
       break;
     } catch {
@@ -127,19 +193,35 @@ export async function readCollectorSnapshot() {
     }
   }
 
-  const server = await probeControlServer();
-  if (server) {
-    try {
-      const res = await fetchWithTimeout(`${server.baseUrl}/collector.json`, {}, 800);
-      if (res.ok) {
-        return await res.json();
+  const diskTs = diskData ? Number(diskData.meta?.timestamp ?? diskData.timestamp ?? 0) : 0;
+  const diskAgeS = diskTs ? Math.abs(Date.now() / 1000 - diskTs) : Infinity;
+
+  if (!diskData || diskAgeS > STALE_SNAPSHOT_S || process.env.OBSERVATORY_CONTROL_URL) {
+    const server = await probeControlServer();
+    if (server) {
+      try {
+        const res = await fetchWithTimeout(`${server.baseUrl}/collector.json`, {}, 800);
+        if (res.ok) {
+          const httpData = await res.json();
+          if (httpData && Array.isArray(httpData.apps)) {
+            const httpTs = Number(httpData.meta?.timestamp ?? httpData.timestamp ?? 0);
+            if (!diskData || httpTs >= diskTs) {
+              return { data: httpData, source: 'http' };
+            }
+          }
+        }
+      } catch {
+        // Fall through to disk snapshot if available
       }
-    } catch {
-      // Fall through to null
     }
   }
 
-  return null;
+  return { data: diskData, source: diskData ? 'disk' : 'none' };
+}
+
+export async function readCollectorSnapshot() {
+  const { data } = await readCollectorEnvelope();
+  return data;
 }
 
 /**

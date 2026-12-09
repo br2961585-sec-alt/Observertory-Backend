@@ -8,7 +8,7 @@ export const RING_CONFIG = [
     name: RING_DEFS[1].title,
     zone: RING_DEFS[1].zone,
     shortName: 'WINDOWS CORE',
-    path: 'C:\\Windows\\',
+    path: '%SystemRoot%\\',
     accent: RING_DEFS[1].accent,
     description: 'Core OS services, system binaries, and kernel pseudo-processes',
   },
@@ -17,7 +17,7 @@ export const RING_CONFIG = [
     name: RING_DEFS[2].title,
     zone: RING_DEFS[2].zone,
     shortName: 'DRIVE SPACE',
-    path: 'C:\\Program Files',
+    path: '%ProgramFiles% · %ProgramData%',
     accent: RING_DEFS[2].accent,
     description: 'Installed desktop software across Program Files and system drives',
   },
@@ -26,7 +26,7 @@ export const RING_CONFIG = [
     name: RING_DEFS[3].title,
     zone: RING_DEFS[3].zone,
     shortName: 'USER PROFILES',
-    path: 'C:\\Users\\<Profile>\\',
+    path: '%SystemDrive%\\Users\\<Profile>\\',
     accent: RING_DEFS[3].accent,
     description: 'Standalone binaries and tools under Windows user profile directories',
   },
@@ -35,11 +35,44 @@ export const RING_CONFIG = [
     name: RING_DEFS[4].title,
     zone: RING_DEFS[4].zone,
     shortName: 'USER SUBDIRS',
-    path: 'C:\\Users\\<User>\\AppData',
+    path: '%USERPROFILE%\\AppData · Downloads',
     accent: RING_DEFS[4].accent,
     description: 'AppData runtimes, portable apps, PWAs, and Downloads binaries',
   },
 ];
+
+/**
+ * Derive live Ring 1-4 display paths from collector.json's skeleton when available.
+ */
+export function getRingConfigForSkeleton(skeleton) {
+  if (!skeleton || typeof skeleton !== 'object') {
+    return RING_CONFIG;
+  }
+
+  const ring1Root = Array.isArray(skeleton.ring1_windows) && skeleton.ring1_windows[0];
+  const driveRoots = Array.isArray(skeleton.ring2_drive) ? skeleton.ring2_drive.filter(Boolean) : [];
+  const activeUser = skeleton.ring4_active_user?.username;
+  const subdirs = Array.isArray(skeleton.ring4_active_user?.subdirectories)
+    ? skeleton.ring4_active_user.subdirectories.filter(Boolean)
+    : [];
+
+  return RING_CONFIG.map((cfg) => {
+    if (cfg.id === 1 && ring1Root) {
+      return { ...cfg, path: `%SystemDrive%\\${ring1Root}\\` };
+    }
+    if (cfg.id === 2 && driveRoots.length > 0) {
+      return { ...cfg, path: driveRoots.slice(0, 2).join(' · ') };
+    }
+    if (cfg.id === 3 && activeUser) {
+      return { ...cfg, path: `Users\\${activeUser} (+${Math.max(0, (skeleton.ring3_users?.length || 1) - 1)})` };
+    }
+    if (cfg.id === 4 && activeUser) {
+      const subLabel = subdirs.slice(0, 2).join(' · ') || 'AppData';
+      return { ...cfg, path: `${activeUser}\\${subLabel}` };
+    }
+    return cfg;
+  });
+}
 
 const lower = (value) => String(value == null ? '' : value).toLowerCase();
 

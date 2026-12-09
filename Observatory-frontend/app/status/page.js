@@ -30,6 +30,7 @@ export default function StatusPage() {
     telemetryStatus,
     isSimulating,
     controlCaps,
+    hostInfo,
   } = useObservatory();
 
   const recentEvents = Array.isArray(fileSummary?.recent_events)
@@ -78,6 +79,24 @@ export default function StatusPage() {
           </div>
         </div>
 
+        {/* Host Environment Warnings */}
+        {hostInfo?.snapshotMismatch && (
+          <div className="p-3.5 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 text-xs font-mono text-[var(--foreground)]">
+            <strong>Archived Snapshot Detected:</strong> Current data on disk was captured on user{' '}
+            <strong>{hostInfo.snapshotUser}</strong>, while this host is signed in as{' '}
+            <strong>{hostInfo.localUser}</strong> ({hostInfo.hostname}). Start{' '}
+            <code>Observatory-frontend\start_full_dashboard.bat</code> or{' '}
+            <code>python acquired.py 1.5 --serve</code> to collect live data for this PC.
+          </div>
+        )}
+
+        {telemetryStatus === 'offline' && (
+          <div className="p-3.5 rounded-xl border-2 border-[var(--border-color)] bg-[var(--surface-tinted)] text-xs font-mono text-[var(--foreground)]">
+            <strong>Collector Offline:</strong> Start <code>Observatory-frontend\start_full_dashboard.bat</code>{' '}
+            or run <code>python acquired.py 1.5 --serve</code> on Windows 10/11 to begin streaming telemetry.
+          </div>
+        )}
+
         {/* Collector Summary Card */}
         <Card variant="elevated">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
@@ -88,7 +107,13 @@ export default function StatusPage() {
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg sm:text-xl font-extrabold uppercase text-[var(--foreground)]">
-                    {meta?.active_user ? `USER // ${meta.active_user}` : 'LOCAL WINDOWS HOST'}
+                    {meta?.active_user
+                      ? hostInfo?.snapshotMismatch
+                        ? `SNAPSHOT // ${meta.active_user}`
+                        : `USER // ${meta.active_user}`
+                      : hostInfo?.localUser
+                      ? `HOST // ${hostInfo.localUser}`
+                      : 'LOCAL WINDOWS HOST'}
                   </h2>
                   <Badge
                     variant={telemetryStatus === 'live' && isSimulating ? 'optimal' : 'medium'}
@@ -104,6 +129,7 @@ export default function StatusPage() {
                 <p className="text-xs font-mono text-[var(--muted-text)]">
                   Collector v{meta?.version || '2.0.0'} · Interval{' '}
                   {meta?.refresh_interval_sec ?? 1.5}s
+                  {hostInfo?.hostname ? ` · ${hostInfo.hostname}` : ''}
                 </p>
                 <div className="text-[11px] font-mono text-[var(--subtle-text)] truncate">
                   Last Scan: {meta?.scan_time || 'Waiting for snapshot...'}

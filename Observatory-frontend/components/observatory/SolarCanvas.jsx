@@ -29,6 +29,7 @@ export default function SolarCanvas() {
   const {
     telemetry,
     telemetryStatus,
+    hostInfo,
     visibleLayers,
     toggleLayer,
     filterQuery,
@@ -178,6 +179,18 @@ export default function SolarCanvas() {
         </div>
       </div>
 
+      {/* Archived/Different-Host Snapshot Banner */}
+      {hostInfo?.snapshotMismatch && (
+        <div className="relative z-20 px-4 py-1.5 bg-amber-500/15 border-b border-amber-500/40 text-amber-200 text-[11px] font-mono flex items-center justify-between gap-3 shrink-0">
+          <span className="truncate">
+            Viewing archived snapshot from <strong>{hostInfo.snapshotUser}</strong> (logged in as{' '}
+            <strong>{hostInfo.localUser}</strong>). Run{' '}
+            <code className="text-white">start_full_dashboard.bat</code> or{' '}
+            <code className="text-white">python acquired.py 1.5 --serve</code> for live local data.
+          </span>
+        </div>
+      )}
+
       {/* Main Botony 4-Tier D3 Sunburst Stage */}
       <div ref={containerRef} id="botony-container" className="botony-surface flex-1 min-h-0">
         <header
@@ -281,6 +294,28 @@ export default function SolarCanvas() {
           aria-live="polite"
           aria-atomic="true"
         />
+
+        {!telemetry && telemetryStatus === 'offline' && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center p-6 pointer-events-none">
+            <div className="pointer-events-auto max-w-md w-full rounded-2xl border-2 border-slate-600/50 bg-slate-950/92 backdrop-blur-md p-5 text-slate-200 shadow-2xl space-y-3">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#ff5714]">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                {hostInfo && !hostInfo.isWindows
+                  ? 'Windows Host Required for Live Daemon'
+                  : 'Waiting for Observatory Backend'}
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {hostInfo && !hostInfo.isWindows
+                  ? `Running UI on ${hostInfo.platform}. Start Observatory on Windows 10/11 or place a collector.json snapshot in the backend folder.`
+                  : 'No live collector.json snapshot or daemon detected on ports 8765–8775. Launch both services together or start the Python telemetry daemon:'}
+              </p>
+              <div className="rounded-lg bg-slate-900 border border-slate-700/70 p-2.5 text-[11px] font-mono text-slate-100 space-y-1">
+                <div>Observatory-frontend\start_full_dashboard.bat</div>
+                <div className="text-slate-400">or: python acquired.py 1.5 --serve</div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Legend & Freshness Strip */}

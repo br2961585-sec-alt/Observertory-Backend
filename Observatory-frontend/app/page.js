@@ -14,10 +14,11 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import { useObservatory } from '../context/ObservatoryContext';
-import { RING_CONFIG } from '../lib/telemetryAdapter';
+import { getRingConfigForSkeleton } from '../lib/telemetryAdapter';
 
 export default function LandingPage() {
-  const { apps, meta, telemetryStatus } = useObservatory();
+  const { apps, meta, skeleton, hostInfo, telemetryStatus } = useObservatory();
+  const ringConfig = getRingConfigForSkeleton(skeleton);
 
   const runningCount =
     meta?.running_apps_count ?? apps.filter((app) => app.isRunning).length;
@@ -25,30 +26,30 @@ export default function LandingPage() {
   const tiers = [
     {
       ring: 'RING 01',
-      name: RING_CONFIG[0].name,
-      path: RING_CONFIG[0].path,
-      desc: RING_CONFIG[0].description,
+      name: ringConfig[0].name,
+      path: ringConfig[0].path,
+      desc: ringConfig[0].description,
       tag: 'CORE',
     },
     {
       ring: 'RING 02',
-      name: RING_CONFIG[1].name,
-      path: RING_CONFIG[1].path,
-      desc: RING_CONFIG[1].description,
+      name: ringConfig[1].name,
+      path: ringConfig[1].path,
+      desc: ringConfig[1].description,
       tag: 'DRIVE',
     },
     {
       ring: 'RING 03',
-      name: RING_CONFIG[2].name,
-      path: RING_CONFIG[2].path,
-      desc: RING_CONFIG[2].description,
+      name: ringConfig[2].name,
+      path: ringConfig[2].path,
+      desc: ringConfig[2].description,
       tag: 'PROFILE',
     },
     {
       ring: 'RING 04',
-      name: RING_CONFIG[3].name,
-      path: RING_CONFIG[3].path,
-      desc: RING_CONFIG[3].description,
+      name: ringConfig[3].name,
+      path: ringConfig[3].path,
+      desc: ringConfig[3].description,
       tag: 'SUBDIR',
     },
   ];
@@ -126,7 +127,13 @@ export default function LandingPage() {
             <span className="text-[var(--border-color)]">/</span>
             <span className="flex items-center gap-1.5">
               <Activity className="w-4 h-4 text-[var(--accent-orange)]" />{' '}
-              {meta?.active_user ? `USER: ${meta.active_user.toUpperCase()}` : 'WINDOWS HOST'}
+              {meta?.active_user
+                ? hostInfo?.snapshotMismatch
+                  ? `SNAPSHOT: ${meta.active_user.toUpperCase()}`
+                  : `USER: ${meta.active_user.toUpperCase()}`
+                : hostInfo?.localUser
+                ? `HOST: ${hostInfo.localUser.toUpperCase()}`
+                : 'WINDOWS HOST'}
             </span>
           </div>
         </div>

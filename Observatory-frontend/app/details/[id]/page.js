@@ -30,6 +30,30 @@ function resolvePerm(capData, fallback) {
   return 'Allow';
 }
 
+function DetailAppIcon({ iconUrl }) {
+  const [failed, setFailed] = useState(false);
+
+  if (iconUrl && !failed) {
+    return (
+      <div className="w-12 h-12 rounded-2xl border-2 border-[var(--border-color)] bg-[#0f172a] flex items-center justify-center shrink-0 shadow-[3px_3px_0px_var(--shadow-color)] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={iconUrl}
+          alt=""
+          className="w-7 h-7 object-contain"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-12 h-12 rounded-2xl border-2 border-[var(--border-color)] bg-[var(--accent-orange)] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_var(--shadow-color)]">
+      <Layers className="w-6 h-6" />
+    </div>
+  );
+}
+
 export default function DetailsPage() {
   const params = useParams();
   const rawId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
@@ -206,16 +230,7 @@ export default function DetailsPage() {
         <Card variant="elevated">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              {targetApp.iconUrl ? (
-                <div className="w-12 h-12 rounded-2xl border-2 border-[var(--border-color)] bg-[#0f172a] flex items-center justify-center shrink-0 shadow-[3px_3px_0px_var(--shadow-color)] overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={targetApp.iconUrl} alt="" className="w-7 h-7 object-contain" />
-                </div>
-              ) : (
-                <div className="w-12 h-12 rounded-2xl border-2 border-[var(--border-color)] bg-[var(--accent-orange)] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_var(--shadow-color)]">
-                  <Layers className="w-6 h-6" />
-                </div>
-              )}
+              <DetailAppIcon key={targetApp.iconUrl || targetApp.id} iconUrl={targetApp.iconUrl} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-black uppercase tracking-wide text-[var(--foreground)] truncate">
