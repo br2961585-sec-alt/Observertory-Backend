@@ -14,56 +14,26 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import { useObservatory } from '../context/ObservatoryContext';
+import { RING_CONFIG } from '../lib/telemetryContract';
 
 export default function LandingPage() {
-  const { apps, system } = useObservatory();
-
-  const tiers = [
-    {
-      ring: 'RING 01',
-      name: 'Windows Core',
-      path: 'C:\\Windows\\System32',
-      desc: 'System runtime services, kernel binaries, and host security daemons.',
-      tag: 'CORE',
-    },
-    {
-      ring: 'RING 02',
-      name: 'Drive Space',
-      path: 'C:\\Program Files',
-      desc: 'System-wide installed applications, browsers, and shared runtime suites.',
-      tag: 'SYSTEM',
-    },
-    {
-      ring: 'RING 03',
-      name: 'User Space',
-      path: 'C:\\Users\\<User>\\AppData',
-      desc: 'Per-user desktop applications, editors, communication clients, and web runtimes.',
-      tag: 'APPDATA',
-    },
-    {
-      ring: 'RING 04',
-      name: 'User Storage',
-      path: 'C:\\Users\\<User>',
-      desc: 'Personal workspace folders, documents, media directories, and downloads.',
-      tag: 'LOCAL',
-    },
-  ];
+  const { meta, telemetryStatus } = useObservatory();
 
   const capabilities = [
     {
-      title: 'Radial Directory Topology',
+      title: '4-Tier Privacy Radar',
       icon: Layers,
-      desc: 'Organize active applications by installation tier in an interactive concentric view with proportional sector sizing.',
+      desc: 'Maps running Windows processes into four concentric filesystem rings with semantic microphone, webcam, location, and file-reach indicators.',
     },
     {
-      title: 'Process & Hardware Inspection',
+      title: 'Hardware & Consent Telemetry',
       icon: Activity,
-      desc: 'Inspect running PIDs, binary paths, resource usage, and hardware permission interfaces from a unified panel.',
+      desc: 'Combines live WASAPI audio capture sessions, Windows ConsentStore permissions, and ReadDirectoryChangesW folder access tracking.',
     },
     {
-      title: 'Layer Isolation & Filtering',
+      title: 'Local Control & Filtering',
       icon: Sliders,
-      desc: 'Filter live processes by name or directory tier, toggle concentric rings, and drill into full process diagnostics.',
+      desc: 'Inspect PIDs, integrity levels, and package scopes with backend-supported Task termination and privacy capability controls.',
     },
   ];
 
@@ -77,20 +47,20 @@ export default function LandingPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border-2 border-[var(--border-color)] bg-[var(--card-bg)] shadow-[2px_2px_0px_var(--shadow-color)]">
             <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-orange)] animate-pulse" />
             <span className="text-xs font-mono font-bold tracking-wider text-[var(--foreground)] uppercase">
-              Windows System Telemetry
+              Local Windows Privacy &amp; Process Telemetry
             </span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[var(--foreground)] uppercase leading-[1.08]">
             Spatial Telemetry <span className="text-[var(--accent-orange)]">Workspace</span>
             <br />
-            For Local Systems
+            For Windows Hosts
           </h1>
 
           <p className="max-w-2xl mx-auto text-sm sm:text-base text-[var(--muted-text)] leading-relaxed font-medium">
-            <strong className="text-[var(--foreground)]">Observatory</strong> maps active processes
-            and filesystem paths into a structured radial view — pairing directory hierarchy with
-            live application diagnostics.
+            <strong className="text-[var(--foreground)]">Observatory</strong> organizes running
+            applications across four physical filesystem tiers — pairing real Windows hardware,
+            location, and file-reach telemetry with local process diagnostics.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -110,15 +80,17 @@ export default function LandingPage() {
           {/* Live Summary Strip */}
           <div className="pt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs font-mono font-bold text-[var(--muted-text)]">
             <span className="flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-[var(--accent-orange)]" /> {apps.length} TRACKED APPS
+              <Cpu className="w-4 h-4 text-[var(--accent-orange)]" />
+              {meta ? `${meta.running_apps_count} RUNNING / ${meta.total_apps_tracked} TRACKED` : 'COLLECTOR STANDBY'}
             </span>
             <span className="text-[var(--border-color)]">/</span>
             <span className="flex items-center gap-1.5">
               <FolderTree className="w-4 h-4 text-[var(--accent-orange)]" /> 4 DIRECTORY RINGS
             </span>
             <span className="text-[var(--border-color)]">/</span>
-            <span className="flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-[var(--accent-orange)]" /> {system?.os || 'Windows Host'}
+            <span className="flex items-center gap-1.5 uppercase">
+              <Activity className="w-4 h-4 text-[var(--accent-orange)]" />
+              {meta?.active_user ? `USER: ${meta.active_user}` : telemetryStatus}
             </span>
           </div>
         </div>
@@ -141,27 +113,27 @@ export default function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {tiers.map((tier) => (
+          {RING_CONFIG.map((tier) => (
             <Card
-              key={tier.ring}
+              key={tier.id}
               className="flex flex-col justify-between hover:-translate-y-0.5 transition-transform"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono font-black bg-[#111822] text-white px-2 py-0.5 rounded border border-[var(--border-color)]">
-                    {tier.ring}
+                    RING 0{tier.id}
                   </span>
                   <span className="text-[10px] font-mono font-bold text-[var(--accent-orange)]">
-                    {tier.tag}
+                    {tier.shortName}
                   </span>
                 </div>
 
                 <h3 className="font-extrabold text-sm text-[var(--foreground)] uppercase tracking-wide">
-                  {tier.name}
+                  {tier.title}
                 </h3>
 
                 <p className="text-xs text-[var(--muted-text)] leading-relaxed">
-                  {tier.desc}
+                  {tier.description}
                 </p>
               </div>
 
@@ -203,7 +175,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[var(--accent-orange)]" />
             <span className="text-[var(--foreground)]">OBSERVATORY</span>
-            <span>· Local System Telemetry</span>
+            <span>· Local Windows Telemetry</span>
           </div>
 
           <div className="flex items-center gap-5">

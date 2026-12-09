@@ -1,1448 +1,1053 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import {
-  Search,
-  X,
-  ArrowLeft,
-  ChevronRight,
-  Folder,
-  Cpu,
-  Mic,
-  Video,
-  FolderOpen,
-  Info,
-} from 'lucide-react';
+import Image from 'next/image';
+import { ZoomIn, ZoomOut, RotateCcw, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useObservatory } from '../../context/ObservatoryContext';
+import AssemblyEngine, { RING_DEFS } from '../../lib/assembly';
 
 const TAU = Math.PI * 2;
-const CX = 420;
-const CY = 390;
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 3.5;
 
-const ZONE_META = {
-  1: { name: 'OS Core', zone: 'Windows Core' },
-  2: { name: 'Drive Space', zone: 'Drive Space' },
-  3: { name: 'User Profiles', zone: 'User Profile' },
-  4: { name: 'User Space', zone: 'User Subdirectory' },
-};
-
-const PALETTES = {
-  dark: {
-    canvasBg: '#0c0e12',
-    guideRing: '#1c2028',
-    seamStroke: '#0c0e12',
-    coreBg: '#161920',
-    coreInner: '#1c2028',
-    coreStroke: '#4b5563',
-    coreText: '#f3f4f6',
-    coreSubText: '#9ca3af',
-    gapLabelText: '#9ca3af',
-    gapLabelBg: '#11141a',
-    gapLabelBorder: '#2a303b',
-    hoverStroke: '#e5e7eb',
-    activeStroke: '#ffffff',
-    glowColor: '#ffffff',
-    ringShades: {
-      1: ['#1d2129', '#232831', '#292e39'],
-      2: ['#2c323d', '#333a47', '#3a4251'],
-      3: ['#3e4655', '#464f60', '#4f596c'],
-    },
-    textForDepth: {
-      1: { primary: '#f3f4f6', secondary: '#9ca3af' },
-      2: { primary: '#f3f4f6', secondary: '#b0b7c3' },
-      3: { primary: '#f9fafb', secondary: '#c5cbd4' },
-    },
-  },
-  light: {
-    canvasBg: '#f6f7f9',
-    guideRing: '#e0e3e8',
-    seamStroke: '#f6f7f9',
-    coreBg: '#1f2329',
-    coreInner: '#2b3038',
-    coreStroke: '#4b5563',
-    coreText: '#f9fafb',
-    coreSubText: '#d1d5db',
-    gapLabelText: '#4b5563',
-    gapLabelBg: '#eef0f3',
-    gapLabelBorder: '#cfd4dc',
-    hoverStroke: '#111827',
-    activeStroke: '#000000',
-    glowColor: '#4b5563',
-    ringShades: {
-      1: ['#323740', '#3d434d', '#474e59'],
-      2: ['#656c78', '#737b87', '#818996'],
-      3: ['#b8bec8', '#c5cbd4', '#d1d6de'],
-    },
-    textForDepth: {
-      1: { primary: '#f9fafb', secondary: '#d1d5db' },
-      2: { primary: '#ffffff', secondary: '#e5e7eb' },
-      3: { primary: '#111827', secondary: '#374151' },
-    },
-  },
-};
-
-function sanitizeLabel(value) {
-  return String(value ?? '')
-    .replace(/\u0000.*$/g, '')
-    .replace(/[\x00-\x1f]/g, '')
-    .trim();
-}
-
-function classifyRing(app, activeUserLower) {
-  const sp = app?.spatial || {};
-  const raw = Math.min(4, Math.max(1, Number(sp.ring) || 2));
-  const pathStr = String(app?.path || app?.exe_path || sp.full_address || '').replace(/\//g, '\\').toLowerCase();
-  if (raw === 1 || /^[a-z]:\\windows(?:\\|$)/i.test(pathStr)) return 1;
-  if (sp.is_pwa) return 4;
-  const usersMatch = pathStr.match(/^[a-z]:\\users\\([^\\]+)(?:\\([^\\]+))?/i);
-  if (usersMatch) {
-    if (!activeUserLower || usersMatch[1] === activeUserLower) {
-      return usersMatch[2] ? 4 : 3;
-    }
-    return 3;
-  }
-  return raw;
-}
-
-function formatSectorTitle(app, ring) {
-  const sp = app?.spatial || {};
-  const pathArr = sp.sector_path || [];
-  const keys = sp.location_keys || [];
-  if (ring === 1) return 'Windows';
-  if (ring === 4) return sanitizeLabel(pathArr[2] || keys[2] || 'AppData');
-  if (ring === 3) return sanitizeLabel(pathArr[1] || keys[1] || 'Users');
-  return sanitizeLabel(pathArr[0] || keys[0] || 'Drive Space');
-}
-
-function buildTelemetryTree(telemetry, visibleLayers) {
-  if (!telemetry || !Array.isArray(telemetry.apps)) {
-    return null;
-  }
-
-  const meta = telemetry.meta || {};
-  const activeUser = meta.active_user || telemetry.skeleton?.ring4_active_user?.username || '';
-  const activeUserLower = activeUser.toLowerCase();
-
-  const nodesById = new Map();
-
-  const addNode = (node) => {
-    nodesById.set(node.id, node);
-    return node;
-  };
-
-  const rootNode = addNode({
-    id: 'root',
-    parentId: null,
-    name: activeUser ? `OS Core · ${activeUser}` : 'System Root',
-    shortName: 'OS CORE',
-    kind: 'root',
-    ring: 0,
-    zone: 'System Overview',
-    path: 'Host Telemetry Tree',
-    totalCount: 0,
-    runningCount: 0,
-    activeSensorCount: 0,
-    fileReachCount: 0,
-    children: [],
-  });
-
-  const ensureDir = (id, parentId, props) => {
-    if (nodesById.has(id)) return nodesById.get(id);
-    const dir = addNode({
-      id,
-      parentId,
-      children: [],
-      totalCount: 0,
-      runningCount: 0,
-      activeSensorCount: 0,
-      fileReachCount: 0,
-      ...props,
-    });
-    const parent = nodesById.get(parentId);
-    if (parent && !parent.children.includes(id)) {
-      parent.children.push(id);
-    }
-    return dir;
-  };
-
-  const usedAppIds = new Set();
-
-  telemetry.apps.forEach((rawApp, idx) => {
-    if (!rawApp) return;
-    const ring = classifyRing(rawApp, activeUserLower);
-    const zoneInfo = ZONE_META[ring] || ZONE_META[2];
-    const zoneId = `zone:${ring}`;
-
-    ensureDir(zoneId, 'root', {
-      name: zoneInfo.name,
-      shortName: zoneInfo.name,
-      kind: 'zone',
-      ring,
-      zone: zoneInfo.zone,
-      path: ring === 1 ? 'C:\\Windows' : ring === 4 && activeUser ? `C:\\Users\\${activeUser}` : zoneInfo.zone,
-    });
-
-    const sp = rawApp.spatial || {};
-    const keys = (sp.location_keys || []).map(sanitizeLabel).filter(Boolean);
-    const cleanName = sanitizeLabel(rawApp.app_name || rawApp.process_name || `App ${idx}`);
-    const cleanProc = sanitizeLabel(rawApp.process_name || '');
-
-    let parentId = zoneId;
-
-    if (ring === 1) {
-      // Group System32 and multi-app folders; singletons under Windows sit directly inside OS Core
-      const subFolder = keys[1];
-      if (subFolder && subFolder.toLowerCase() === 'system32') {
-        const subId = `dir:1:system32`;
-        ensureDir(subId, zoneId, {
-          name: 'System32',
-          shortName: 'System32',
-          kind: 'directory',
-          ring: 1,
-          zone: zoneInfo.zone,
-          path: 'C:\\Windows\\System32',
-        });
-        parentId = subId;
-      }
-    } else if (ring === 2) {
-      const rootFolder = formatSectorTitle(rawApp, 2);
-      const rootDirId = `dir:2:${rootFolder.toLowerCase()}`;
-      ensureDir(rootDirId, zoneId, {
-        name: rootFolder,
-        shortName: rootFolder.replace(/^C:\\/i, ''),
-        kind: 'directory',
-        ring: 2,
-        zone: zoneInfo.zone,
-        path: rootFolder,
-      });
-      parentId = rootDirId;
-
-      // Group Program Files / Program Files (x86) subdirectories
-      const subVendor = keys[1];
-      if (
-        subVendor &&
-        (rootFolder.toLowerCase().includes('program files')) &&
-        subVendor.toLowerCase() !== cleanName.toLowerCase()
-      ) {
-        const vendorId = `${rootDirId}:${subVendor.toLowerCase()}`;
-        ensureDir(vendorId, rootDirId, {
-          name: subVendor,
-          shortName: subVendor,
-          kind: 'directory',
-          ring: 2,
-          zone: zoneInfo.zone,
-          path: `${rootFolder}\\${subVendor}`,
-        });
-        parentId = vendorId;
-      }
-    } else {
-      const userSub = formatSectorTitle(rawApp, ring);
-      const subId = `dir:${ring}:${userSub.toLowerCase()}`;
-      ensureDir(subId, zoneId, {
-        name: userSub,
-        shortName: userSub,
-        kind: 'directory',
-        ring,
-        zone: zoneInfo.zone,
-        path: activeUser ? `C:\\Users\\${activeUser}\\${userSub}` : userSub,
-      });
-      parentId = subId;
-    }
-
-    const baseAppId = `app:${ring}:${(cleanName || cleanProc || idx).toLowerCase()}`;
-    let appId = baseAppId;
-    let suffix = 1;
-    while (usedAppIds.has(appId)) {
-      suffix += 1;
-      appId = `${baseAppId}#${suffix}`;
-    }
-    usedAppIds.add(appId);
-
-    const isRunning = rawApp.is_running !== false;
-    const micActive = Boolean(rawApp.microphone?.active);
-    const camActive = Boolean(rawApp.webcam?.active);
-    const fileReach = Boolean(rawApp.file_reach?.has_access);
-
-    const appNode = addNode({
-      id: appId,
-      parentId,
-      name: cleanName || cleanProc || 'Unknown Process',
-      shortName: cleanName || cleanProc,
-      processName: cleanProc,
-      kind: 'app',
-      ring,
-      zone: zoneInfo.zone,
-      path: sanitizeLabel(rawApp.path || rawApp.exe_path || sp.full_address || ''),
-      totalCount: 1,
-      runningCount: isRunning ? 1 : 0,
-      activeSensorCount: micActive || camActive ? 1 : 0,
-      fileReachCount: fileReach ? 1 : 0,
-      appData: {
-        ...rawApp,
-        app_name: cleanName || cleanProc,
-        process_name: cleanProc,
-      },
-      children: [],
-    });
-
-    const parentNode = nodesById.get(parentId);
-    if (parentNode) {
-      parentNode.children.push(appNode.id);
-    }
-  });
-
-  // Aggregate counts bottom-up and sort children by count desc, then name
-  const aggregate = (nodeId) => {
-    const node = nodesById.get(nodeId);
-    if (!node) return;
-    if (node.kind === 'app') return;
-
-    let total = 0;
-    let running = 0;
-    let sensors = 0;
-    let files = 0;
-
-    for (const childId of node.children) {
-      aggregate(childId);
-      const child = nodesById.get(childId);
-      if (child) {
-        total += child.totalCount;
-        running += child.runningCount;
-        sensors += child.activeSensorCount;
-        files += child.fileReachCount;
-      }
-    }
-
-    node.totalCount = total;
-    node.runningCount = running;
-    node.activeSensorCount = sensors;
-    node.fileReachCount = files;
-
-    node.children.sort((aId, bId) => {
-      const a = nodesById.get(aId);
-      const b = nodesById.get(bId);
-      if (!a || !b) return 0;
-      if (node.id === 'root') {
-        return a.ring - b.ring;
-      }
-      if (b.totalCount !== a.totalCount) {
-        return b.totalCount - a.totalCount;
-      }
-      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-    });
-  };
-
-  aggregate('root');
-
-  // Filter top-level zones by visibleLayers from Settings while keeping children intact when drilled in
-  if (Array.isArray(visibleLayers) && visibleLayers.length > 0) {
-    rootNode.children = rootNode.children.filter((childId) => {
-      const child = nodesById.get(childId);
-      return child && visibleLayers.includes(child.ring);
-    });
-  } else if (Array.isArray(visibleLayers) && visibleLayers.length === 0) {
-    rootNode.children = [];
-  }
-
-  const searchIndex = [];
-  for (const node of nodesById.values()) {
-    if (node.kind === 'root') continue;
-    searchIndex.push(node);
-  }
-
-  return { nodesById, rootId: 'root', searchIndex, meta };
-}
-
-function polarToSvg(cx, cy, r, angleRad) {
-  return {
-    x: cx + r * Math.sin(angleRad),
-    y: cy - r * Math.cos(angleRad),
-  };
-}
-
-function buildSectorPath(cx, cy, innerR, outerR, startAngle, endAngle) {
+function describeAnnularSector(cx, cy, innerR, outerR, startAngle, endAngle) {
   const span = endAngle - startAngle;
   if (span >= TAU - 0.001) {
-    // Full-circle ring band via two halves
+    if (innerR <= 0.5) {
+      const r = Math.max(outerR, 1);
+      return [
+        `M ${cx} ${cy - r}`,
+        `A ${r} ${r} 0 1 1 ${cx} ${cy + r}`,
+        `A ${r} ${r} 0 1 1 ${cx} ${cy - r}`,
+        'Z',
+      ].join(' ');
+    }
     const mid = startAngle + Math.PI;
     return [
-      buildSectorPath(cx, cy, innerR, outerR, startAngle, mid - 0.0005),
-      buildSectorPath(cx, cy, innerR, outerR, mid + 0.0005, endAngle),
+      describeAnnularSector(cx, cy, innerR, outerR, startAngle, mid - 0.0005),
+      describeAnnularSector(cx, cy, innerR, outerR, mid + 0.0005, endAngle),
     ].join(' ');
   }
 
-  const p1 = polarToSvg(cx, cy, outerR, startAngle);
-  const p2 = polarToSvg(cx, cy, outerR, endAngle);
-  const p3 = polarToSvg(cx, cy, innerR, endAngle);
-  const p4 = polarToSvg(cx, cy, innerR, startAngle);
+  const p1x = cx + outerR * Math.sin(startAngle);
+  const p1y = cy - outerR * Math.cos(startAngle);
+  const p2x = cx + outerR * Math.sin(endAngle);
+  const p2y = cy - outerR * Math.cos(endAngle);
+  const p3x = cx + innerR * Math.sin(endAngle);
+  const p3y = cy - innerR * Math.cos(endAngle);
+  const p4x = cx + innerR * Math.sin(startAngle);
+  const p4y = cy - innerR * Math.cos(startAngle);
   const largeArc = span > Math.PI ? 1 : 0;
 
+  if (innerR <= 0.5) {
+    return [
+      `M ${cx.toFixed(2)} ${cy.toFixed(2)}`,
+      `L ${p1x.toFixed(2)} ${p1y.toFixed(2)}`,
+      `A ${outerR.toFixed(2)} ${outerR.toFixed(2)} 0 ${largeArc} 1 ${p2x.toFixed(2)} ${p2y.toFixed(2)}`,
+      'Z',
+    ].join(' ');
+  }
+
   return [
-    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
-    `A ${outerR.toFixed(2)} ${outerR.toFixed(2)} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
-    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
-    `A ${innerR.toFixed(2)} ${innerR.toFixed(2)} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    `M ${p1x.toFixed(2)} ${p1y.toFixed(2)}`,
+    `A ${outerR.toFixed(2)} ${outerR.toFixed(2)} 0 ${largeArc} 1 ${p2x.toFixed(2)} ${p2y.toFixed(2)}`,
+    `L ${p3x.toFixed(2)} ${p3y.toFixed(2)}`,
+    `A ${innerR.toFixed(2)} ${innerR.toFixed(2)} 0 ${largeArc} 0 ${p4x.toFixed(2)} ${p4y.toFixed(2)}`,
     'Z',
   ].join(' ');
 }
 
-function buildCurvedTextArc(cx, cy, radius, startAngle, endAngle) {
-  let mid = (startAngle + endAngle) / 2;
-  mid = ((mid % TAU) + TAU) % TAU;
-  const flipForReadability = mid > Math.PI * 0.5 && mid < Math.PI * 1.5;
+/**
+ * Deterministic bounded collision separation so dense sectors keep readable spacing
+ * without floating randomly across 1.5s polls.
+ */
+function relaxNodePositions(nodes, geometry, cx, cy) {
+  if (!geometry || !nodes || nodes.length === 0) return [];
 
-  const span = endAngle - startAngle;
-  const largeArc = span > Math.PI ? 1 : 0;
+  const rings = geometry.rings || [];
+  const sectorMap = new Map((geometry.sectors || []).map((s) => [s.key, s]));
 
-  if (flipForReadability) {
-    const start = polarToSvg(cx, cy, radius, endAngle);
-    const end = polarToSvg(cx, cy, radius, startAngle);
-    return {
-      d: `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 ${largeArc} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
-      flipped: true,
-    };
-  }
+  const placed = nodes.map((node) => ({
+    ...node,
+    x: node.targetX,
+    y: node.targetY,
+  }));
 
-  const start = polarToSvg(cx, cy, radius, startAngle);
-  const end = polarToSvg(cx, cy, radius, endAngle);
-  return {
-    d: `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(2)} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
-    flipped: false,
-  };
-}
-
-function maxSubtreeDepth(nodesById, nodeId, depth = 0, limit = 3) {
-  if (depth >= limit) return depth;
-  const node = nodesById.get(nodeId);
-  if (!node || !node.children || node.children.length === 0) return depth;
-  let best = depth + 1;
-  for (const childId of node.children) {
-    best = Math.max(best, maxSubtreeDepth(nodesById, childId, depth + 1, limit));
-    if (best >= limit) return limit;
-  }
-  return best;
-}
-
-function computeRadialSegments(nodesById, focusId) {
-  const focusNode = nodesById.get(focusId);
-  if (!focusNode) return { segments: [], ringBands: [], depthCount: 0 };
-
-  const maxDepth = Math.min(3, Math.max(1, maxSubtreeDepth(nodesById, focusId, 0, 3)));
-  const coreRadius = 68;
-  const maxOuter = 352;
-  const ringGap = 7;
-  const usableSpan = maxOuter - (coreRadius + 10) - ringGap * (maxDepth - 1);
-  const bandHeight = usableSpan / maxDepth;
-
-  const ringBands = [];
-  for (let d = 1; d <= maxDepth; d += 1) {
-    const rInner = coreRadius + 10 + (d - 1) * (bandHeight + ringGap);
-    const rOuter = rInner + bandHeight;
-    ringBands.push({ depth: d, rInner, rOuter, midRadius: (rInner + rOuter) / 2 });
-  }
-
-  const segments = [];
-
-  const layoutChildren = (parentId, depth, parentStart, parentEnd) => {
-    if (depth > maxDepth) return;
-    const parent = nodesById.get(parentId);
-    if (!parent || !parent.children || parent.children.length === 0) return;
-
-    const band = ringBands[depth - 1];
-    const children = parent.children.map((id) => nodesById.get(id)).filter(Boolean);
-    if (children.length === 0) return;
-
-    // Gentle perceptual exponent so dominant directories remain largest without hiding siblings
-    const weights = children.map((c) => Math.pow(Math.max(c.totalCount, 1), 0.56));
-    const totalWeight = weights.reduce((acc, w) => acc + w, 0) || 1;
-    const totalSpan = parentEnd - parentStart;
-
-    const gapRad =
-      children.length > 1 ? Math.min(totalSpan / (children.length * 4), 2.8 / band.midRadius) : 0;
-
-    let cursor = parentStart;
-    children.forEach((child, index) => {
-      const sliceSpan = (weights[index] / totalWeight) * totalSpan;
-      const startAngle = cursor + gapRad / 2;
-      const endAngle = cursor + sliceSpan - gapRad / 2;
-      cursor += sliceSpan;
-
-      if (endAngle - startAngle <= 0.004) return;
-
-      segments.push({
-        node: child,
-        depth,
-        index,
-        rInner: band.rInner,
-        rOuter: band.rOuter,
-        midRadius: band.midRadius,
-        startAngle,
-        endAngle,
-        midAngle: (startAngle + endAngle) / 2,
-        span: endAngle - startAngle,
-      });
-
-      if (child.children && child.children.length > 0 && depth < maxDepth) {
-        layoutChildren(child.id, depth + 1, startAngle, endAngle);
+  for (let iter = 0; iter < 10; iter += 1) {
+    for (let i = 0; i < placed.length; i += 1) {
+      const a = placed[i];
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const b = placed[j];
+        if (a.ring !== b.ring) continue;
+        const minDist = a.radius + b.radius + (a.isDull && b.isDull ? 3.5 : 5);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= minDist) continue;
+        const nx = dist > 0.01 ? dx / dist : Math.cos((i + j) * 0.7);
+        const ny = dist > 0.01 ? dy / dist : Math.sin((i + j) * 0.7);
+        const push = (minDist - dist) * 0.5;
+        a.x -= nx * push;
+        a.y -= ny * push;
+        b.x += nx * push;
+        b.y += ny * push;
       }
+    }
+
+    // Clamp nodes inside their assigned ring band & sector wedge
+    for (const node of placed) {
+      const ringDef = rings[node.ring - 1];
+      if (!ringDef) continue;
+      const dx = node.x - cx;
+      const dy = node.y - cy;
+      const dist = Math.hypot(dx, dy) || 0.001;
+
+      if (node.ring === 1) {
+        const limit = Math.max(ringDef.r1 - Math.max(12, node.radius + 2), 8);
+        if (dist > limit) {
+          node.x = cx + (dx / dist) * limit;
+          node.y = cy + (dy / dist) * limit;
+        }
+        continue;
+      }
+
+      const labelInset =
+        sectorMap.get(node.sectorKey)?.label?.visible &&
+        !sectorMap.get(node.sectorKey)?.label?.outside
+          ? 16
+          : 0;
+      const minR = ringDef.r0 + node.radius + 1.5;
+      const maxR = Math.max(ringDef.r1 - node.radius - 1.5 - labelInset, minR);
+      const containedR = Math.min(maxR, Math.max(minR, dist));
+
+      let angle = Math.atan2(dx, -dy);
+      if (angle < 0) angle += TAU;
+
+      const sector = node.sectorKey ? sectorMap.get(node.sectorKey) : null;
+      if (sector && sector.span < TAU - 0.02) {
+        const padA = Math.min(
+          Math.max((node.radius + 2) / Math.max(containedR, 1), 0.012),
+          sector.span * 0.3
+        );
+        const mid = (sector.startAngle + sector.endAngle) / 2;
+        const halfSpan = Math.max(
+          (sector.endAngle - sector.startAngle - 2 * padA) / 2,
+          0.002
+        );
+        const delta = ((angle - mid + Math.PI * 3) % TAU) - Math.PI;
+        if (Math.abs(delta) > halfSpan) {
+          angle = mid + Math.sign(delta) * halfSpan;
+        }
+      }
+
+      node.x = cx + containedR * Math.sin(angle);
+      node.y = cy - containedR * Math.cos(angle);
+    }
+  }
+
+  return placed;
+}
+
+function permBadgeStyle(perm, active) {
+  if (active) {
+    return { text: 'LIVE', cls: 'bg-pink-500/20 text-pink-200 border-pink-500/40' };
+  }
+  if (perm === 'Deny') {
+    return { text: 'Denied', cls: 'bg-red-500/20 text-red-200 border-red-500/40' };
+  }
+  if (perm === 'Allow') {
+    return { text: 'Allowed', cls: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/35' };
+  }
+  if (perm === 'Prompt') {
+    return { text: 'Prompt', cls: 'bg-amber-500/20 text-amber-200 border-amber-500/35' };
+  }
+  return { text: 'Unknown', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/35' };
+}
+
+/**
+ * Observatory V2 4-Tier Spatial Privacy Sunburst Radar
+ * Built directly over backend-v2/assembly.js geometry & reference/botony.js semantics.
+ */
+export default function SolarCanvas() {
+  const {
+    telemetry,
+    telemetryStatus,
+    telemetryError,
+    apps,
+    filteredApps,
+    visibleLayers,
+    filterQuery,
+    runningOnly,
+    accessFilter,
+    selectedApp,
+    selectApp,
+    clearSelectedApp,
+    hoveredAppId,
+    setHoveredAppId,
+    focusedSectorKey,
+    setFocusedSectorKey,
+    refreshTelemetry,
+  } = useObservatory();
+
+  const containerRef = useRef(null);
+  const nodeBtnRefs = useRef(new Map());
+  const dragStateRef = useRef(null);
+  const panDraggedRef = useRef(false);
+
+  const [engine] = useState(() => new AssemblyEngine({ collectorUrl: '/api/telemetry' }));
+  const [size, setSize] = useState({ width: 760, height: 640 });
+  const [hoveredSectorKey, setHoveredSectorKey] = useState(null);
+  const [failedIcons, setFailedIcons] = useState(() => new Set());
+  const [pointerPos, setPointerPos] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState({ scale: 1, tx: 0, ty: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Responsive container measurement via ResizeObserver
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const w = el.clientWidth || 760;
+      const h = el.clientHeight || 640;
+      setSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+    };
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const layoutMetrics = useMemo(() => {
+    const w = size.width;
+    const h = size.height;
+    const sidePad = Math.max(20, Math.min(w, h) * 0.045);
+    const topPad = Math.min(72, Math.max(54, h * 0.095));
+    const bottomPad = Math.min(48, Math.max(20, h * 0.05));
+    const availW = Math.max(220, w - sidePad * 2);
+    const availH = Math.max(220, h - topPad - bottomPad);
+    const maxRadius = Math.max(108, Math.min(availW, availH) * 0.47);
+    const centerX = w / 2;
+    const centerY = topPad + availH / 2;
+    return { width: w, height: h, centerX, centerY, maxRadius };
+  }, [size]);
+
+  const rawApps = useMemo(() => apps || [], [apps]);
+  const runningApps = useMemo(
+    () => rawApps.filter((app) => app && app.is_running !== false),
+    [rawApps]
+  );
+
+  const activeFilterMatchIds = useMemo(() => {
+    const hasFilter =
+      Boolean(filterQuery.trim()) ||
+      accessFilter !== 'all' ||
+      visibleLayers.length < 4 ||
+      !runningOnly;
+    if (!hasFilter) return null;
+    return new Set(filteredApps.map((a) => a.id));
+  }, [filteredApps, filterQuery, accessFilter, visibleLayers, runningOnly]);
+
+  // Determine accordion focused sector (selected node > hovered node > hovered sector > context sector)
+  const effectiveFocusSectorKey = useMemo(() => {
+    if (focusedSectorKey) return focusedSectorKey;
+    if (selectedApp) {
+      const r = engine.effectiveRing(selectedApp);
+      if (r > 1) return engine.sectorKeyFor(selectedApp, r);
+    }
+    if (hoveredAppId) {
+      const hoveredApp = rawApps.find((a) => a.id === hoveredAppId);
+      if (hoveredApp) {
+        const r = engine.effectiveRing(hoveredApp);
+        if (r > 1) return engine.sectorKeyFor(hoveredApp, r);
+      }
+    }
+    return hoveredSectorKey || null;
+  }, [engine, focusedSectorKey, selectedApp, hoveredAppId, hoveredSectorKey, rawApps]);
+
+  const radarModel = useMemo(() => {
+    const skeleton = telemetry?.skeleton || {};
+    const { centerX, centerY, maxRadius } = layoutMetrics;
+
+    const geometry = engine.computeSunburstGeometry(
+      runningApps,
+      skeleton,
+      centerX,
+      centerY,
+      maxRadius,
+      effectiveFocusSectorKey
+    );
+
+    const processed = engine.processAppNodes(
+      runningApps,
+      centerX,
+      centerY,
+      maxRadius
+    );
+
+    // Attach canonical app.id from telemetryContract so node <-> ProcessList <-> Inspector stay 1:1
+    const byNamePid = new Map();
+    for (const app of runningApps) {
+      const key = `${(app.app_name || '').toLowerCase()}|${app.primary_pid || ''}`;
+      if (!byNamePid.has(key)) byNamePid.set(key, app);
+    }
+
+    const mappedNodes = processed.nodes.map((node) => {
+      const matched =
+        byNamePid.get(`${(node.app_name || '').toLowerCase()}|${node.pid || ''}`) ||
+        runningApps.find((a) => a.id === node.id) ||
+        null;
+      return {
+        ...node,
+        appId: matched?.id || node.id,
+        slug: matched?.slug || node.id,
+        isProtected: Boolean(matched?.is_protected),
+        hasActiveHardware: Boolean(node.micActive || node.camActive),
+      };
+    });
+
+    const relaxedNodes = relaxNodePositions(mappedNodes, geometry, centerX, centerY);
+    return { geometry, nodes: relaxedNodes };
+  }, [engine, runningApps, telemetry?.skeleton, layoutMetrics, effectiveFocusSectorKey]);
+
+  const { geometry, nodes } = radarModel;
+
+  // Compute ring summary for HUD & screen reader status
+  const ringCounts = useMemo(() => {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    for (const n of nodes) {
+      counts[n.ring] = (counts[n.ring] || 0) + 1;
+    }
+    return counts;
+  }, [nodes]);
+
+  const hoveredNode = useMemo(
+    () => (hoveredAppId ? nodes.find((n) => n.appId === hoveredAppId) || null : null),
+    [hoveredAppId, nodes]
+  );
+
+  const hoveredSector = useMemo(
+    () =>
+      hoveredSectorKey
+        ? geometry.sectors.find((s) => s.key === hoveredSectorKey) || null
+        : null,
+    [hoveredSectorKey, geometry.sectors]
+  );
+
+  const resetZoom = () => {
+    setZoom({ scale: 1, tx: 0, ty: 0 });
+  };
+
+  const zoomStep = (factor) => {
+    const { centerX, centerY } = layoutMetrics;
+    setZoom((prev) => {
+      const nextScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(prev.scale * factor).toFixed(2)));
+      if (nextScale === prev.scale) return prev;
+      const ratio = nextScale / prev.scale;
+      return {
+        scale: nextScale,
+        tx: centerX - (centerX - prev.tx) * ratio,
+        ty: centerY - (centerY - prev.ty) * ratio,
+      };
     });
   };
 
-  layoutChildren(focusId, 1, 0, TAU);
-  return { segments, ringBands, depthCount: maxDepth };
-}
+  const handleWheel = (e) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
 
-function getBreadcrumbs(nodesById, focusId) {
-  const trail = [];
-  let cursorId = focusId;
-  let guard = 0;
-  while (cursorId && guard < 10) {
-    const node = nodesById.get(cursorId);
-    if (!node) break;
-    trail.unshift(node);
-    cursorId = node.parentId;
-    guard += 1;
-  }
-  return trail;
-}
+    setZoom((prev) => {
+      const nextScale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(prev.scale * factor).toFixed(3)));
+      if (nextScale === prev.scale) return prev;
+      const ratio = nextScale / prev.scale;
+      return {
+        scale: nextScale,
+        tx: px - (px - prev.tx) * ratio,
+        ty: py - (py - prev.ty) * ratio,
+      };
+    });
+  };
 
-export default function SolarCanvas() {
-  const { telemetry, telemetryStatus, visibleLayers, theme } = useObservatory();
-
-  const [focusRootId, setFocusRootId] = useState('root');
-  const [hoveredId, setHoveredId] = useState(null);
-  const [selectedId, setSelectedId] = useState(null);
-  const [popupNodeId, setPopupNodeId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [pointerPos, setPointerPos] = useState({ x: 0, y: 0, width: 800, height: 640 });
-  const [animatedExpand, setAnimatedExpand] = useState({});
-
-  const containerRef = useRef(null);
-  const expandValuesRef = useRef({});
-  const searchBoxRef = useRef(null);
-
-  const palette = theme === 'dark' ? PALETTES.dark : PALETTES.light;
-
-  const tree = useMemo(
-    () => buildTelemetryTree(telemetry, visibleLayers),
-    [telemetry, visibleLayers]
-  );
-
-  // Ensure focusRootId stays valid across telemetry refreshes
-  const activeFocusId = useMemo(() => {
-    if (!tree) return 'root';
-    return tree.nodesById.has(focusRootId) ? focusRootId : 'root';
-  }, [tree, focusRootId]);
-
-  const layout = useMemo(() => {
-    if (!tree) return { segments: [], ringBands: [], depthCount: 0 };
-    return computeRadialSegments(tree.nodesById, activeFocusId);
-  }, [tree, activeFocusId]);
-
-  const breadcrumbs = useMemo(() => {
-    if (!tree) return [];
-    return getBreadcrumbs(tree.nodesById, activeFocusId);
-  }, [tree, activeFocusId]);
-
-  const focusNode = tree?.nodesById.get(activeFocusId) || null;
-  const hoveredNode = hoveredId && tree ? tree.nodesById.get(hoveredId) : null;
-  const popupNode = popupNodeId && tree ? tree.nodesById.get(popupNodeId) : null;
-
-  // Live partial search across real backend apps & directories
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q || !tree) return [];
-
-    return tree.searchIndex
-      .filter((node) => {
-        if (node.name.toLowerCase().includes(q)) return true;
-        if (node.processName?.toLowerCase().includes(q)) return true;
-        if (node.path?.toLowerCase().includes(q)) return true;
-        if (node.appData?.pids?.some((p) => String(p).includes(q))) return true;
-        return false;
-      })
-      .sort((a, b) => {
-        const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-        const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
-        if (aStarts !== bStarts) return aStarts - bStarts;
-        if (a.kind !== b.kind) return a.kind === 'app' ? -1 : 1;
-        return b.totalCount - a.totalCount;
-      })
-      .slice(0, 12);
-  }, [searchQuery, tree]);
-
-  // Smooth outward hover/highlight animation via requestAnimationFrame
-  useEffect(() => {
-    let rafId = null;
-
-    const tick = () => {
-      let needsMore = false;
-      const next = {};
-      const current = expandValuesRef.current;
-      const targets = new Map();
-
-      for (const seg of layout.segments) {
-        const id = seg.node.id;
-        const target =
-          id === hoveredId ? 10 : id === selectedId || id === popupNodeId ? 7 : 0;
-        targets.set(id, target);
-      }
-
-      for (const [id, target] of targets.entries()) {
-        const prev = current[id] || 0;
-        const diff = target - prev;
-        if (Math.abs(diff) > 0.15) {
-          next[id] = prev + diff * 0.24;
-          needsMore = true;
-        } else if (target > 0) {
-          next[id] = target;
-        }
-      }
-
-      expandValuesRef.current = next;
-      setAnimatedExpand(next);
-
-      if (needsMore) {
-        rafId = window.requestAnimationFrame(tick);
-      }
+  const handlePointerDown = (e) => {
+    if (e.target && e.target.closest && e.target.closest('.radar-node')) return;
+    panDraggedRef.current = false;
+    dragStateRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startTx: zoom.tx,
+      startTy: zoom.ty,
     };
+    setIsDragging(true);
+  };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [hoveredId, selectedId, popupNodeId, layout.segments]);
+  const handlePointerMove = (e) => {
+    const el = containerRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setPointerPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    }
 
-  // Keyboard Escape handling for popup, search, or stepping back
+    if (dragStateRef.current) {
+      const dx = e.clientX - dragStateRef.current.startX;
+      const dy = e.clientY - dragStateRef.current.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        panDraggedRef.current = true;
+      }
+      setZoom((prev) => ({
+        ...prev,
+        tx: dragStateRef.current.startTx + dx,
+        ty: dragStateRef.current.startTy + dy,
+      }));
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStateRef.current = null;
+    setIsDragging(false);
+  };
+
+  // Global Escape clears radar focus/selection
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        if (popupNodeId) {
-          setPopupNodeId(null);
-        } else if (isSearchOpen) {
-          setIsSearchOpen(false);
-        } else if (selectedId) {
-          setSelectedId(null);
-        }
+        setHoveredAppId(null);
+        setHoveredSectorKey(null);
+        setFocusedSectorKey(null);
+        clearSelectedApp();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [popupNodeId, isSearchOpen, selectedId]);
+  }, [clearSelectedApp, setFocusedSectorKey, setHoveredAppId]);
 
-  // Close search dropdown on outside click
-  useEffect(() => {
-    const handleOutside = (e) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
-        setIsSearchOpen(false);
+  const handleNodeKeyDown = useCallback(
+    (e, node) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectApp(node.appId);
+        return;
       }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.currentTarget.blur();
+        clearSelectedApp();
+        return;
+      }
 
-  const handleSegmentClick = useCallback(
-    (node) => {
-      setSelectedId(node.id);
-      if (node.children && node.children.length > 0) {
-        // Hierarchical drill-down while preserving circular core
-        setFocusRootId(node.id);
-        setHoveredId(null);
-      } else {
-        // Leaf app: open detailed information popup + glow highlight
-        setPopupNodeId(node.id);
+      const idx = nodes.findIndex((n) => n.appId === node.appId);
+      if (idx === -1) return;
+
+      let nextIdx = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        nextIdx = (idx + 1) % nodes.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        nextIdx = (idx - 1 + nodes.length) % nodes.length;
+      } else if (e.key === 'Home') {
+        nextIdx = 0;
+      } else if (e.key === 'End') {
+        nextIdx = nodes.length - 1;
       }
+
+      if (nextIdx == null) return;
+      e.preventDefault();
+      const targetNode = nodes[nextIdx];
+      const el = targetNode ? nodeBtnRefs.current.get(targetNode.appId) : null;
+      el?.focus({ preventScroll: true });
     },
-    []
+    [nodes, selectApp, clearSelectedApp]
   );
 
-  const handleStepBack = useCallback(() => {
-    if (!focusNode || !focusNode.parentId) return;
-    setSelectedId(focusNode.id);
-    setFocusRootId(focusNode.parentId);
-    setHoveredId(null);
-  }, [focusNode]);
+  // Tooltip anchoring (clamped inside canvas bounds)
+  const tooltipCoords = useMemo(() => {
+    const w = layoutMetrics.width;
+    const h = layoutMetrics.height;
+    const tipW = 304;
+    const tipH = 195;
+    let left = pointerPos.x + 16;
+    let top = pointerPos.y + 16;
+    if (left + tipW > w - 12) left = pointerPos.x - tipW - 16;
+    if (top + tipH > h - 12) top = pointerPos.y - tipH - 16;
+    left = Math.min(Math.max(12, left), Math.max(12, w - tipW - 12));
+    top = Math.min(Math.max(54, top), Math.max(54, h - tipH - 12));
+    return { left, top };
+  }, [pointerPos, layoutMetrics.width, layoutMetrics.height]);
 
-  const handleSelectSearchResult = useCallback(
-    (node) => {
-      if (!tree) return;
-      // Automatically expand into the matching node's parent layer so it is prominently visible
-      const targetRoot = node.parentId && tree.nodesById.has(node.parentId) ? node.parentId : 'root';
-      setFocusRootId(targetRoot);
-      setSelectedId(node.id);
-      setPopupNodeId(node.id);
-      setIsSearchOpen(false);
-    },
-    [tree]
-  );
+  const userAppsCount = ringCounts[2] + ringCounts[3] + ringCounts[4];
+  const npPerms = telemetry?.nonpackaged_permissions || {};
+  const tabbableAppId =
+    (selectedApp && nodes.some((n) => n.appId === selectedApp.id) && selectedApp.id) ||
+    nodes[0]?.appId ||
+    null;
 
-  const handlePointerMove = useCallback((e) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    setPointerPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      width: rect.width,
-      height: rect.height,
-    });
-  }, []);
-
-  const tooltipPos = useMemo(() => {
-    const maxW = pointerPos.width || 800;
-    const maxH = pointerPos.height || 640;
-    return {
-      left: Math.min(Math.max(12, pointerPos.x + 16), Math.max(12, maxW - 260)),
-      top: Math.min(Math.max(58, pointerPos.y - 12), Math.max(58, maxH - 140)),
-    };
-  }, [pointerPos]);
-
-  const getLayerLabel = (depth) => {
-    if (activeFocusId === 'root') {
-      if (depth === 1) return 'LAYER 01 · SYSTEM ZONES';
-      if (depth === 2) return 'LAYER 02 · DIRECTORIES';
-      return 'LAYER 03 · SUBSYSTEMS & APPS';
+  const sectorSpokes = useMemo(() => {
+    const countsByRing = {};
+    for (const s of geometry.sectors) {
+      countsByRing[s.ring] = (countsByRing[s.ring] || 0) + 1;
     }
-    if (depth === 1) return `${focusNode?.name?.toUpperCase() || 'LEVEL'} · DIRECTORIES & APPS`;
-    if (depth === 2) return 'SUB-LEVEL · APPLICATIONS';
-    return 'LEAF PROCESSES';
-  };
+    return geometry.sectors.filter(
+      (s) => s.ring > 1 && s.appCount > 0 && (countsByRing[s.ring] || 0) > 1
+    );
+  }, [geometry.sectors]);
+
+  const { centerX, centerY } = layoutMetrics;
 
   return (
     <div
       ref={containerRef}
-      onMouseMove={handlePointerMove}
-      className="w-full h-full relative flex flex-col overflow-hidden select-none"
-      style={{ backgroundColor: palette.canvasBg }}
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      className="w-full h-full relative overflow-hidden select-none"
+      style={{
+        backgroundColor: '#0a0e14',
+        backgroundImage:
+          'radial-gradient(circle at 50% 48%, rgba(51, 82, 112, 0.14), transparent 60%)',
+        touchAction: 'none',
+      }}
     >
-      {/* Top Bar: Breadcrumb Navigation + Application Search */}
-      <div className="relative z-20 px-3 sm:px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--card-bg)]/90 backdrop-blur-xs">
-        {/* Left: Hierarchy Breadcrumb & Back */}
-        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-          {activeFocusId !== 'root' && (
-            <button
-              type="button"
-              onClick={handleStepBack}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] text-[var(--foreground)] hover:bg-[var(--card-bg)] font-mono text-[11px] font-bold cursor-pointer transition"
-              title="Back to parent level"
-            >
-              <ArrowLeft className="w-3 h-3" /> Back
-            </button>
-          )}
-
-          <nav aria-label="Hierarchy Breadcrumb" className="flex items-center flex-wrap gap-1 text-[11px] font-mono">
-            {breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === breadcrumbs.length - 1;
-              return (
-                <div key={crumb.id} className="flex items-center gap-1">
-                  {idx > 0 && <ChevronRight className="w-3 h-3 text-[var(--subtle-text)]" />}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFocusRootId(crumb.id);
-                      setSelectedId(crumb.id === 'root' ? null : crumb.id);
-                    }}
-                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
-                      isLast
-                        ? 'font-extrabold text-[var(--foreground)] bg-[var(--surface-subtle)] border border-[var(--border-color)]'
-                        : 'text-[var(--muted-text)] hover:text-[var(--foreground)]'
-                    }`}
-                  >
-                    {crumb.id === 'root' ? 'OS Core' : crumb.name}
-                  </button>
-                </div>
-              );
-            })}
-          </nav>
-
-          {focusNode && (
-            <span className="hidden xl:inline-flex items-center gap-1 text-[10px] font-mono text-[var(--subtle-text)] ml-2">
-              {focusNode.runningCount}/{focusNode.totalCount} running
-            </span>
-          )}
+      {/* Top Floating Radar Status Plaque */}
+      <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div
+          className="pointer-events-auto inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg border text-[11px] font-mono backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(10, 15, 24, 0.78)',
+            borderColor: 'rgba(92, 123, 153, 0.28)',
+            color: '#9fb4c8',
+          }}
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              telemetryStatus === 'live'
+                ? 'bg-emerald-400 animate-pulse'
+                : telemetryStatus === 'offline'
+                ? 'bg-red-500'
+                : 'bg-amber-400'
+            }`}
+          />
+          <span className="font-bold text-slate-100">4-Tier Radar</span>
+          <span className="text-slate-400 uppercase text-[10px]">{telemetryStatus}</span>
+          <span className="hidden sm:inline text-slate-600">|</span>
+          <span className="hidden sm:inline">
+            <strong className="text-slate-100">{userAppsCount}</strong> user ·{' '}
+            <strong className="text-slate-100">{ringCounts[1]}</strong> core
+          </span>
         </div>
 
-        {/* Right: Search Input + Live Telemetry Indicator */}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div ref={searchBoxRef} className="relative flex-1 sm:w-64 md:w-72">
-            <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-[var(--subtle-text)] absolute left-3 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onFocus={() => setIsSearchOpen(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setIsSearchOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && searchResults.length > 0) {
-                    e.preventDefault();
-                    handleSelectSearchResult(searchResults[0]);
-                  }
-                }}
-                placeholder="Search app or directory..."
-                aria-label="Search applications and directories in radial chart"
-                className="w-full pl-8 pr-8 py-1.5 text-xs font-mono rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] text-[var(--foreground)] placeholder:text-[var(--subtle-text)] focus:outline-none focus:bg-[var(--card-bg)]"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedId(null);
-                  }}
-                  aria-label="Clear chart search"
-                  className="absolute right-2.5 text-[var(--subtle-text)] hover:text-[var(--foreground)] cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Search Dropdown Results */}
-            {isSearchOpen && searchQuery.trim().length > 0 && (
-              <div className="absolute right-0 left-0 mt-1.5 rounded-xl border-2 border-[var(--border-color)] bg-[var(--card-bg)] shadow-[4px_4px_0px_var(--shadow-color)] overflow-hidden z-40 max-h-72 overflow-y-auto">
-                {searchResults.length === 0 ? (
-                  <div className="p-3.5 text-center font-mono text-[11px] text-[var(--subtle-text)]">
-                    No application or directory matches &ldquo;{searchQuery}&rdquo;.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--border-subtle)]">
-                    {searchResults.map((item) => (
-                      <button
-                        type="button"
-                        key={item.id}
-                        onClick={() => handleSelectSearchResult(item)}
-                        className="w-full text-left px-3 py-2 hover:bg-[var(--surface-subtle)] flex items-center justify-between gap-2 transition cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[var(--foreground)] truncate flex items-center gap-1.5">
-                            {item.kind === 'app' ? (
-                              <Cpu className="w-3 h-3 text-[var(--muted-text)] shrink-0" />
-                            ) : (
-                              <Folder className="w-3 h-3 text-[var(--muted-text)] shrink-0" />
-                            )}
-                            <span className="truncate">{item.name}</span>
-                          </div>
-                          <div className="text-[10px] font-mono text-[var(--subtle-text)] truncate">
-                            {item.zone} {item.path ? `· ${item.path}` : ''}
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-mono text-[var(--muted-text)] shrink-0">
-                          {item.kind === 'app'
-                            ? item.runningCount
-                              ? 'RUN'
-                              : 'IDLE'
-                            : `${item.totalCount}`}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {focusNode && activeFocusId !== 'root' && (
-            <button
-              type="button"
-              onClick={() => setPopupNodeId(focusNode.id)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] text-[var(--foreground)] hover:bg-[var(--card-bg)] text-[11px] font-mono font-bold cursor-pointer shrink-0"
-              title="Inspect current directory details"
-            >
-              <Info className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Details</span>
-            </button>
-          )}
+        {/* Zoom / Reset / Refresh Controls */}
+        <div
+          className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-lg border backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(10, 15, 24, 0.78)',
+            borderColor: 'rgba(92, 123, 153, 0.28)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => zoomStep(1.2)}
+            aria-label="Zoom in radar"
+            title="Zoom in"
+            className="p-1.5 rounded text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomStep(0.84)}
+            aria-label="Zoom out radar"
+            title="Zoom out"
+            className="p-1.5 rounded text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={resetZoom}
+            aria-label="Reset radar zoom and pan"
+            title="Reset view (or double-click canvas)"
+            className="p-1.5 rounded text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => refreshTelemetry({ force: true })}
+            aria-label="Refresh telemetry now"
+            title="Refresh now"
+            className="p-1.5 rounded text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* Main SVG Radial Chart Stage */}
-      <div className="flex-1 relative flex items-center justify-center overflow-hidden p-2">
-        {!tree ? (
-          <div className="text-center font-mono text-xs text-[var(--subtle-text)] space-y-2">
-            <div>
-              {telemetryStatus === 'offline'
-                ? 'Telemetry collector unavailable.'
-                : 'Loading host hierarchy from collector...'}
+      {/* Offline Telemetry Notice Banner */}
+      {telemetryStatus === 'offline' && (
+        <div
+          role="alert"
+          className="absolute top-14 left-3 z-20 max-w-md rounded-xl border border-red-500/45 px-3.5 py-2.5 text-xs font-mono text-slate-200 backdrop-blur-md shadow-xl flex items-start justify-between gap-3"
+          style={{ backgroundColor: 'rgba(20, 12, 18, 0.9)' }}
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="font-bold text-red-200">Collector Offline</div>
+              <div className="text-[11px] text-slate-300 truncate">
+                {telemetryError || 'collector.json unreachable — verify backend daemon.'}
+              </div>
             </div>
           </div>
-        ) : layout.segments.length === 0 ? (
-          <div className="text-center font-mono text-xs text-[var(--subtle-text)] space-y-2">
-            <div>All directory layers are currently hidden in Settings.</div>
-          </div>
-        ) : (
-          <svg
-            viewBox="0 0 840 780"
-            className="w-full h-full max-w-[820px] max-h-[750px]"
-            role="img"
-            aria-label="Hierarchical OS Core Radial Visualization"
+          <button
+            type="button"
+            onClick={() => refreshTelemetry({ force: true })}
+            className="px-2.5 py-1 rounded bg-red-500/20 border border-red-400/50 text-red-100 hover:bg-red-500/35 cursor-pointer shrink-0 transition"
           >
-            <defs>
-              {/* Soft neutral grey/white glow — strictly monochrome */}
-              <filter id="chart-grey-glow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow
-                  dx="0"
-                  dy="0"
-                  stdDeviation="5"
-                  floodColor={palette.glowColor}
-                  floodOpacity={theme === 'dark' ? '0.45' : '0.45'}
-                />
-              </filter>
+            Retry
+          </button>
+        </div>
+      )}
 
-              {/* Curved Text Paths for segments */}
-              {layout.segments.map((seg, segIdx) => {
-                const expand = animatedExpand[seg.node.id] || 0;
-                const arcLen = seg.span * seg.midRadius;
-                const bandThickness = seg.rOuter - seg.rInner;
-                const useRadialText = bandThickness > 110 && arcLen < 54;
-                if (useRadialText || arcLen < 38 || bandThickness < 24) return null;
+      {/* Main SVG Radar */}
+      <svg
+        width={layoutMetrics.width}
+        height={layoutMetrics.height}
+        role="group"
+        aria-label="Observatory 4-tier live privacy radar"
+        onDoubleClick={resetZoom}
+        onClick={(e) => {
+          if (panDraggedRef.current) return;
+          if (e.target && e.target.closest && e.target.closest('.radar-node')) return;
+          setFocusedSectorKey(null);
+          clearSelectedApp();
+        }}
+        className={`block w-full h-full ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+      >
+        <defs>
+          <clipPath id="node-icon-clip" clipPathUnits="objectBoundingBox">
+            <circle cx="0.5" cy="0.5" r="0.5" />
+          </clipPath>
 
-                const arc = buildCurvedTextArc(
-                  CX,
-                  CY,
-                  seg.midRadius + expand * 0.35,
-                  seg.startAngle + 0.01,
-                  seg.endAngle - 0.01
-                );
-                return <path key={`tp-${seg.node.id}`} id={`arc-text-${segIdx}`} d={arc.d} />;
-              })}
+          <filter id="glow-warm-yellow" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="4" result="blur1" />
+            <feGaussianBlur stdDeviation="9" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
 
-              {/* Curved Gap Track Paths for ring annotations */}
-              {layout.ringBands.map((band) => {
-                const gapR = band.rInner - 4;
-                const arc = buildCurvedTextArc(CX, CY, gapR, -0.45, 0.45);
-                return <path key={`gap-tp-${band.depth}`} id={`gap-arc-${band.depth}`} d={arc.d} />;
-              })}
-            </defs>
+          <filter id="glow-alarm" x="-80%" y="-80%" width="260%" height="260%">
+            <feGaussianBlur stdDeviation="4" result="alarmBlur" />
+            <feMerge>
+              <feMergeNode in="alarmBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
 
-            {/* Subtle Concentric Guide Tracks */}
-            {[74, 172, 268, 360].map((r) => (
+          <filter id="glow-violet" x="-70%" y="-70%" width="240%" height="240%">
+            <feGaussianBlur stdDeviation="3.4" result="violetBlur" />
+            <feMerge>
+              <feMergeNode in="violetBlur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <g transform={`translate(${zoom.tx}, ${zoom.ty}) scale(${zoom.scale})`}>
+          {/* Concentric Ring Guide Tracks */}
+          {geometry.rings
+            .filter((r) => r.occupied || r.r1 - r.r0 >= 6)
+            .map((ring) => (
               <circle
-                key={r}
-                cx={CX}
-                cy={CY}
-                r={r}
+                key={`track-${ring.ring}`}
+                cx={centerX}
+                cy={centerY}
+                r={ring.r1}
                 fill="none"
-                stroke={palette.guideRing}
-                strokeWidth="0.9"
-                strokeDasharray="3 4"
+                stroke={ring.stroke}
+                strokeWidth="1"
+                strokeDasharray={ring.occupied ? undefined : '2 7'}
+                opacity={visibleLayers.includes(ring.ring) ? (ring.occupied ? 0.58 : 0.22) : 0.12}
               />
             ))}
 
-            {/* Radial Segments */}
-            {layout.segments.map((seg, segIdx) => {
-              const { node, depth, index } = seg;
-              const expand = animatedExpand[node.id] || 0;
-              const rIn = seg.rInner + (expand > 0 ? 1.5 : 0);
-              const rOut = seg.rOuter + expand;
-              const dPath = buildSectorPath(CX, CY, rIn, rOut, seg.startAngle, seg.endAngle);
+          {/* Physical Directory Sectors */}
+          {geometry.sectors.map((sector) => {
+            const dPath = describeAnnularSector(
+              centerX,
+              centerY,
+              sector.innerRadius,
+              sector.outerRadius,
+              sector.startAngle,
+              sector.endAngle
+            );
+            const isLayerEnabled = visibleLayers.includes(sector.ring);
+            const isInteractive = sector.ring > 1 && sector.appCount > 0 && isLayerEnabled;
 
-              const shades = palette.ringShades[depth] || palette.ringShades[3];
-              const baseFill = shades[index % shades.length];
-              const isHovered = hoveredId === node.id;
-              const isSelected = selectedId === node.id || popupNodeId === node.id;
-              const isActive = isHovered || isSelected;
+            return (
+              <path
+                key={sector.key}
+                d={dPath}
+                fill={sector.color}
+                stroke={sector.stroke}
+                strokeWidth="1"
+                fillOpacity={isLayerEnabled ? (sector.ring === 1 ? 0.94 : 1) : 0.16}
+                opacity={isLayerEnabled ? 1 : 0.25}
+                className={`radar-sector${sector.focused ? ' is-focused' : ''}`}
+                style={{ pointerEvents: isInteractive ? 'auto' : 'none' }}
+                onMouseEnter={() => {
+                  if (isInteractive) setHoveredSectorKey(sector.key);
+                }}
+                onMouseLeave={() => {
+                  if (hoveredSectorKey === sector.key) setHoveredSectorKey(null);
+                }}
+                onClick={(e) => {
+                  if (!isInteractive) return;
+                  e.stopPropagation();
+                  setFocusedSectorKey((prev) => (prev === sector.key ? null : sector.key));
+                }}
+              />
+            );
+          })}
 
-              const textStyle = palette.textForDepth[depth] || palette.textForDepth[3];
-              const arcLen = seg.span * seg.midRadius;
-              const bandThickness = seg.rOuter - seg.rInner;
-              const useRadialText = bandThickness > 110 && arcLen < 54 && arcLen >= 13;
-              const canCurvedText = !useRadialText && arcLen >= 38 && bandThickness >= 24;
+          {/* Sector Divider Spokes */}
+          {sectorSpokes.map((s) => (
+            <line
+              key={`spoke-${s.key}`}
+              x1={centerX + s.innerRadius * Math.sin(s.startAngle)}
+              y1={centerY - s.innerRadius * Math.cos(s.startAngle)}
+              x2={centerX + s.outerRadius * Math.sin(s.startAngle)}
+              y2={centerY - s.outerRadius * Math.cos(s.startAngle)}
+              stroke="#3a5a72"
+              strokeWidth="1"
+              opacity={visibleLayers.includes(s.ring) ? 0.52 : 0.15}
+              pointerEvents="none"
+            />
+          ))}
 
-              const maxChars = canCurvedText
-                ? Math.max(3, Math.floor((arcLen - 12) / 6.3))
-                : Math.max(4, Math.floor((bandThickness - 22) / 6.2));
-              const rawTitle = node.shortName || node.name;
-              const clippedTitle =
-                rawTitle.length > maxChars
-                  ? `${rawTitle.slice(0, Math.max(2, maxChars - 1))}…`
-                  : rawTitle;
-
-              // Radial spoke angle computation for dense single-ring leaf views
-              const midDeg = (seg.midAngle * 180) / Math.PI - 90;
-              const flipRadial = midDeg > 90 && midDeg < 270;
-              const radialAngleDeg = flipRadial ? midDeg + 180 : midDeg;
-              const radialTextPos = polarToSvg(CX, CY, seg.midRadius + expand * 0.4, seg.midAngle);
-
-              return (
-                <g
-                  key={node.id}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${node.name}, ${node.kind === 'app' ? 'application' : `${node.totalCount} items`}`}
-                  onMouseEnter={() => setHoveredId(node.id)}
-                  onMouseLeave={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
-                  onFocus={() => setHoveredId(node.id)}
-                  onBlur={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
-                  onClick={() => handleSegmentClick(node)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleSegmentClick(node);
-                    }
-                  }}
-                  style={{ cursor: 'pointer', outline: 'none' }}
-                  filter={isActive ? 'url(#chart-grey-glow)' : undefined}
-                >
-                  <path
-                    d={dPath}
-                    fill={baseFill}
-                    stroke={
-                      isSelected
-                        ? palette.activeStroke
-                        : isHovered
-                        ? palette.hoverStroke
-                        : palette.seamStroke
-                    }
-                    strokeWidth={isSelected ? 2.1 : isHovered ? 1.5 : 1.2}
-                    opacity={isHovered ? 0.96 : 1}
+          {/* Sector Labels */}
+          {geometry.sectors
+            .filter((s) => s.label?.visible && visibleLayers.includes(s.ring))
+            .map((sector) => (
+              <g key={`lbl-${sector.key}`} pointerEvents="none">
+                {sector.label.outside && (
+                  <line
+                    x1={centerX + (sector.outerRadius + 2) * Math.sin(sector.midAngle)}
+                    y1={centerY - (sector.outerRadius + 2) * Math.cos(sector.midAngle)}
+                    x2={centerX + (sector.outerRadius + 11) * Math.sin(sector.midAngle)}
+                    y2={centerY - (sector.outerRadius + 11) * Math.cos(sector.midAngle)}
+                    stroke={sector.stroke}
+                    strokeWidth="1"
+                    opacity="0.55"
                   />
-
-                  {canCurvedText && (
-                    <text
-                      fill={textStyle.primary}
-                      fontSize={depth === 1 ? '10.5' : depth === 2 ? '9.5' : '8.5'}
-                      fontFamily="var(--font-mono)"
-                      fontWeight="700"
-                      letterSpacing="0.03em"
-                      pointerEvents="none"
-                    >
-                      <textPath
-                        href={`#arc-text-${segIdx}`}
-                        startOffset="50%"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                      >
-                        {clippedTitle}
-                        {node.kind !== 'app' && arcLen > 74 ? ` (${node.totalCount})` : ''}
-                      </textPath>
-                    </text>
-                  )}
-
-                  {useRadialText && (
-                    <text
-                      x={radialTextPos.x}
-                      y={radialTextPos.y}
-                      transform={`rotate(${radialAngleDeg.toFixed(1)}, ${radialTextPos.x.toFixed(1)}, ${radialTextPos.y.toFixed(1)})`}
-                      fill={textStyle.primary}
-                      fontSize="8.5"
-                      fontFamily="var(--font-mono)"
-                      fontWeight="700"
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      pointerEvents="none"
-                    >
-                      {clippedTitle}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-
-            {/* Subtle Gap Arc Annotations (between ring layers) */}
-            {layout.ringBands.map((band) => (
-              <text
-                key={`gap-label-${band.depth}`}
-                fill={palette.gapLabelText}
-                fontSize="7.5"
-                fontFamily="var(--font-mono)"
-                fontWeight="700"
-                letterSpacing="0.12em"
-                pointerEvents="none"
-                opacity="0.82"
-              >
-                <textPath
-                  href={`#gap-arc-${band.depth}`}
-                  startOffset="50%"
+                )}
+                <text
+                  x={sector.label.x}
+                  y={sector.label.y}
                   textAnchor="middle"
                   dominantBaseline="central"
+                  fill={sector.focused ? '#dce9f6' : sector.label.outside ? '#b7c8d8' : '#9eb1c4'}
+                  fontSize={sector.label.outside ? '11' : '10'}
+                  fontWeight="600"
+                  style={{
+                    paintOrder: 'stroke',
+                    stroke: 'rgba(10, 14, 20, 0.92)',
+                    strokeWidth: 4,
+                    strokeLinejoin: 'round',
+                  }}
                 >
-                  {getLayerLabel(band.depth)}
-                </textPath>
-              </text>
+                  {sector.name}{' '}
+                  <tspan fill={sector.focused ? '#9fb4c8' : '#6f8499'} fontSize="9.5">
+                    {sector.appCount}
+                  </tspan>
+                </text>
+              </g>
             ))}
 
-            {/* Center Core Disc — navigates up or resets to root */}
-            <g
-              tabIndex={0}
-              role="button"
-              aria-label={
-                activeFocusId === 'root'
-                  ? 'OS Core overview'
-                  : `Navigate back from ${focusNode?.name}`
-              }
-              onClick={() => {
-                if (activeFocusId !== 'root') {
-                  handleStepBack();
-                } else {
-                  setPopupNodeId('root');
+          {/* Live Running Application Nodes */}
+          {nodes.map((node) => {
+            const isLayerEnabled = visibleLayers.includes(node.ring);
+            const isSelected = selectedApp?.id === node.appId;
+            const isHovered = hoveredAppId === node.appId;
+            const dimmedBySearch =
+              activeFilterMatchIds !== null && !activeFilterMatchIds.has(node.appId);
+            const showIcon =
+              node.ring > 1 && Boolean(node.iconUrl) && !failedIcons.has(node.iconUrl);
+
+            const rCircle = isSelected
+              ? Math.max(node.radius + 3.5, 14)
+              : isHovered
+              ? Math.max(node.radius + 2.5, 11)
+              : node.radius;
+
+            const fillColor =
+              isHovered && !node.isLit && !showIcon ? '#facc15' : node.color;
+            const strokeColor = isSelected
+              ? '#ffffff'
+              : isHovered
+              ? '#fef08a'
+              : node.strokeColor;
+            const strokeW = isSelected ? 2.6 : isHovered ? 2.6 : node.isLit ? 2.2 : 1.1;
+
+            const filterId = isHovered
+              ? 'url(#glow-warm-yellow)'
+              : node.level === 'alarm' || node.level === 'location'
+              ? 'url(#glow-alarm)'
+              : node.level === 'file'
+              ? 'url(#glow-violet)'
+              : isSelected
+              ? 'url(#glow-warm-yellow)'
+              : undefined;
+
+            const rImg = Math.max(rCircle - (node.isLit || isSelected ? 2.5 : 1.2), 4);
+            const nodeOpacity = !isLayerEnabled ? 0.12 : dimmedBySearch ? 0.18 : 1;
+
+            return (
+              <g
+                key={node.id}
+                ref={(el) => {
+                  if (el) nodeBtnRefs.current.set(node.appId, el);
+                  else nodeBtnRefs.current.delete(node.appId);
+                }}
+                transform={`translate(${node.x.toFixed(2)}, ${node.y.toFixed(2)})`}
+                tabIndex={node.appId === tabbableAppId ? 0 : -1}
+                role="button"
+                aria-label={`${node.app_name}, ${RING_DEFS[node.ring]?.title || 'App'}, ${node.sectorName || ''}`}
+                className="radar-node"
+                opacity={nodeOpacity}
+                onMouseEnter={() => setHoveredAppId(node.appId)}
+                onMouseLeave={() =>
+                  setHoveredAppId((prev) => (prev === node.appId ? null : prev))
                 }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  if (activeFocusId !== 'root') handleStepBack();
+                onFocus={() => setHoveredAppId(node.appId)}
+                onBlur={() =>
+                  setHoveredAppId((prev) => (prev === node.appId ? null : prev))
                 }
-              }}
-              style={{ cursor: 'pointer', outline: 'none' }}
-            >
-              <circle
-                cx={CX}
-                cy={CY}
-                r={68}
-                fill={palette.coreBg}
-                stroke={palette.coreStroke}
-                strokeWidth="2"
-                filter={hoveredId === 'root' ? 'url(#chart-grey-glow)' : undefined}
-              />
-              <circle
-                cx={CX}
-                cy={CY}
-                r={60}
-                fill={palette.coreInner}
-                stroke={palette.coreStroke}
-                strokeWidth="0.75"
-                strokeDasharray="2 3"
-              />
-              <text
-                x={CX}
-                y={CY - 12}
-                textAnchor="middle"
-                fill={palette.coreText}
-                fontSize="10.5"
-                fontFamily="var(--font-mono)"
-                fontWeight="800"
-                letterSpacing="0.06em"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (selectedApp?.id === node.appId) {
+                    clearSelectedApp();
+                  } else {
+                    selectApp(node.appId);
+                  }
+                }}
+                onKeyDown={(e) => handleNodeKeyDown(e, node)}
               >
-                {activeFocusId === 'root'
-                  ? 'SYSTEM CORE'
-                  : `← ${focusNode?.name?.slice(0, 12).toUpperCase()}`}
-              </text>
-              <text
-                x={CX}
-                y={CY + 5}
-                textAnchor="middle"
-                fill={palette.coreSubText}
-                fontSize="8.5"
-                fontFamily="var(--font-mono)"
-                fontWeight="600"
-              >
-                {focusNode
-                  ? `${focusNode.runningCount}/${focusNode.totalCount} active`
-                  : 'Telemetry'}
-              </text>
-              <text
-                x={CX}
-                y={CY + 20}
-                textAnchor="middle"
-                fill={palette.coreSubText}
-                fontSize="7"
-                fontFamily="var(--font-mono)"
-                fontWeight="700"
-                letterSpacing="0.08em"
-              >
-                {activeFocusId === 'root' ? 'CLICK RING TO DRILL' : 'CLICK TO GO UP'}
-              </text>
-            </g>
-          </svg>
-        )}
-
-        {/* Hover Compact Information Tooltip */}
-        {hoveredNode && !popupNode && (
-          <div
-            style={{ left: tooltipPos.left, top: tooltipPos.top }}
-            className="pointer-events-none absolute z-30 w-60 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)]/95 p-3 shadow-[3px_3px_0px_var(--shadow-color)] backdrop-blur-xs text-xs"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-extrabold text-[var(--foreground)] truncate">
-                {hoveredNode.name}
-              </div>
-              <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--muted-text)] border border-[var(--border-subtle)] shrink-0">
-                {hoveredNode.kind === 'app'
-                  ? hoveredNode.runningCount
-                    ? 'Running'
-                    : 'Tracked'
-                  : `${hoveredNode.totalCount} apps`}
-              </span>
-            </div>
-
-            <div className="mt-1 font-mono text-[10px] text-[var(--subtle-text)] truncate">
-              {hoveredNode.zone}
-              {hoveredNode.appData?.primary_pid ? ` · PID ${hoveredNode.appData.primary_pid}` : ''}
-            </div>
-
-            {hoveredNode.path && (
-              <div className="mt-1.5 font-mono text-[10px] text-[var(--muted-text)] truncate">
-                {hoveredNode.path}
-              </div>
-            )}
-
-            <div className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[10px] font-mono text-[var(--subtle-text)]">
-              <span>
-                {hoveredNode.children?.length > 0
-                  ? 'Click to expand level'
-                  : 'Click for metadata'}
-              </span>
-              {hoveredNode.activeSensorCount > 0 && (
-                <span className="text-[var(--foreground)] font-bold">
-                  Sensor: {hoveredNode.activeSensorCount}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Click Detailed Information Popup */}
-        {popupNode && (
-          <div
-            className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setPopupNodeId(null)}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Details for ${popupNode.name}`}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl border-2 border-[var(--border-color)] bg-[var(--card-bg)] shadow-[6px_6px_0px_var(--shadow-color)] overflow-hidden"
-            >
-              {/* Popup Header */}
-              <div className="px-5 py-3.5 border-b-2 border-[var(--border-subtle)] bg-[var(--surface-subtle)] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--subtle-text)]">
-                    {popupNode.zone} {popupNode.ring ? `· Ring ${popupNode.ring}` : ''}
-                  </div>
-                  <h3 className="text-base font-extrabold text-[var(--foreground)] truncate">
-                    {popupNode.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPopupNodeId(null)}
-                  aria-label="Close detail popup"
-                  className="p-1.5 rounded-full border border-[var(--border-color)] text-[var(--foreground)] hover:bg-[var(--card-bg)] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Popup Body — strictly real backend metadata */}
-              <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto text-xs font-mono">
-                {popupNode.kind === 'app' && popupNode.appData ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
-                        <div className="text-[10px] text-[var(--subtle-text)] uppercase">Process</div>
-                        <div className="font-bold text-[var(--foreground)] mt-0.5 truncate">
-                          {popupNode.appData.process_name || 'Unavailable'}
-                        </div>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
-                        <div className="text-[10px] text-[var(--subtle-text)] uppercase">State &amp; PID</div>
-                        <div className="font-bold text-[var(--foreground)] mt-0.5">
-                          {popupNode.appData.is_running ? 'Running' : 'Not running'}
-                          {popupNode.appData.primary_pid
-                            ? ` · PID ${popupNode.appData.primary_pid}`
-                            : ''}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex justify-between gap-3 border-b border-[var(--border-subtle)] pb-1.5">
-                        <span className="text-[var(--subtle-text)] shrink-0">Executable Path</span>
-                        <span className="text-[var(--foreground)] text-right break-all">
-                          {popupNode.appData.exe_path || popupNode.appData.path || 'Unavailable'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-[var(--border-subtle)] pb-1.5">
-                        <span className="text-[var(--subtle-text)] shrink-0">Tracked PIDs</span>
-                        <span className="text-[var(--foreground)] text-right">
-                          {popupNode.appData.pids?.length > 0
-                            ? popupNode.appData.pids.join(', ')
-                            : 'None active'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-[var(--border-subtle)] pb-1.5">
-                        <span className="text-[var(--subtle-text)] shrink-0">Sector Path</span>
-                        <span className="text-[var(--foreground)] text-right">
-                          {popupNode.appData.spatial?.sector_path?.join(' / ') || 'Unavailable'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Sensor & File Reach Section */}
-                    <div className="space-y-2 pt-1">
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--subtle-text)] font-bold">
-                        Hardware &amp; Filesystem Access
-                      </div>
-
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 text-[var(--muted-text)]">
-                            <Mic className="w-3.5 h-3.5" /> Microphone
-                          </span>
-                          <span className="font-bold text-[var(--foreground)]">
-                            {popupNode.appData.microphone?.active
-                              ? 'Active'
-                              : popupNode.appData.microphone?.last_start
-                              ? `Last: ${popupNode.appData.microphone.last_start}`
-                              : 'No recent access'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 text-[var(--muted-text)]">
-                            <Video className="w-3.5 h-3.5" /> Webcam
-                          </span>
-                          <span className="font-bold text-[var(--foreground)]">
-                            {popupNode.appData.webcam?.active
-                              ? 'Active'
-                              : popupNode.appData.webcam?.last_start
-                              ? `Last: ${popupNode.appData.webcam.last_start}`
-                              : 'No recent access'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 text-[var(--muted-text)]">
-                            <FolderOpen className="w-3.5 h-3.5" /> Personal Folders
-                          </span>
-                          <span className="font-bold text-[var(--foreground)]">
-                            {popupNode.appData.file_reach?.has_access
-                              ? `${popupNode.appData.file_reach.folders_touched?.length || 0} folders`
-                              : 'No access recorded'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
-                        <div className="text-[10px] text-[var(--subtle-text)]">Tracked</div>
-                        <div className="text-sm font-extrabold text-[var(--foreground)] mt-0.5">
-                          {popupNode.totalCount}
-                        </div>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
-                        <div className="text-[10px] text-[var(--subtle-text)]">Running</div>
-                        <div className="text-sm font-extrabold text-[var(--foreground)] mt-0.5">
-                          {popupNode.runningCount}
-                        </div>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)]">
-                        <div className="text-[10px] text-[var(--subtle-text)]">Sensors Live</div>
-                        <div className="text-sm font-extrabold text-[var(--foreground)] mt-0.5">
-                          {popupNode.activeSensorCount}
-                        </div>
-                      </div>
-                    </div>
-
-                    {popupNode.path && (
-                      <div className="flex justify-between gap-3 border-b border-[var(--border-subtle)] pb-2">
-                        <span className="text-[var(--subtle-text)]">Directory</span>
-                        <span className="text-[var(--foreground)] break-all text-right">
-                          {popupNode.path}
-                        </span>
-                      </div>
-                    )}
-
-                    {popupNode.children?.length > 0 && (
-                      <div className="space-y-1.5">
-                        <div className="text-[10px] uppercase tracking-wider text-[var(--subtle-text)]">
-                          Direct Contents ({popupNode.children.length})
-                        </div>
-                        <div className="max-h-40 overflow-y-auto divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-xl">
-                          {popupNode.children.slice(0, 20).map((cid) => {
-                            const child = tree.nodesById.get(cid);
-                            if (!child) return null;
-                            return (
-                              <button
-                                type="button"
-                                key={cid}
-                                onClick={() => {
-                                  setPopupNodeId(null);
-                                  handleSegmentClick(child);
-                                }}
-                                className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--surface-subtle)] cursor-pointer"
-                              >
-                                <span className="truncate text-[var(--foreground)]">{child.name}</span>
-                                <span className="text-[10px] text-[var(--subtle-text)] shrink-0 ml-2">
-                                  {child.kind === 'app'
-                                    ? child.runningCount
-                                      ? 'Running'
-                                      : 'Idle'
-                                    : `${child.totalCount} items`}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </>
+                {node.pulse && isLayerEnabled && !dimmedBySearch && (
+                  <circle
+                    r={rCircle + 2}
+                    className={
+                      node.pulseSpeed === 'slow' ? 'radar-pulse-slow' : 'radar-pulse-fast'
+                    }
+                  />
                 )}
-              </div>
 
-              {/* Popup Footer */}
-              <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--surface-subtle)] flex items-center justify-between gap-2">
-                {popupNode.children?.length > 0 && popupNode.id !== activeFocusId ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFocusRootId(popupNode.id);
-                      setSelectedId(popupNode.id);
-                      setPopupNodeId(null);
+                <circle
+                  r={rCircle}
+                  fill={fillColor}
+                  stroke={strokeColor}
+                  strokeWidth={strokeW}
+                  filter={filterId}
+                  className="radar-node-circle"
+                />
+
+                {showIcon && (
+                  <image
+                    href={node.iconUrl}
+                    x={-rImg}
+                    y={-rImg}
+                    width={rImg * 2}
+                    height={rImg * 2}
+                    clipPath="url(#node-icon-clip)"
+                    preserveAspectRatio="xMidYMid slice"
+                    pointerEvents="none"
+                    onError={() => {
+                      setFailedIcons((prev) => {
+                        const next = new Set(prev);
+                        next.add(node.iconUrl);
+                        return next;
+                      });
                     }}
-                    className="px-3.5 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--foreground)] text-[var(--background)] text-xs font-bold cursor-pointer"
-                  >
-                    Expand Level
-                  </button>
-                ) : (
-                  <span className="text-[10px] font-mono text-[var(--subtle-text)]">
-                    {telemetry?.meta?.scan_time ? `Scan: ${telemetry.meta.scan_time}` : ''}
+                  />
+                )}
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      {/* Bottom Ring Legend Strip */}
+      <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+        <div
+          className="inline-flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-lg border backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(10, 15, 24, 0.78)',
+            borderColor: 'rgba(92, 123, 153, 0.28)',
+            color: '#9fb4c8',
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#33506e]" /> R1 Core ({ringCounts[1]})
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#3d7ea6]" /> R2 Drive ({ringCounts[2]})
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#6d5bb0]" /> R3 Profiles ({ringCounts[3]})
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#2f8f7c]" /> R4 User ({ringCounts[4]})
+          </span>
+        </div>
+
+        <div
+          className="hidden lg:inline-flex items-center gap-3 px-3 py-1.5 rounded-lg border backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(10, 15, 24, 0.78)',
+            borderColor: 'rgba(92, 123, 153, 0.28)',
+            color: '#9fb4c8',
+          }}
+        >
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#ff0055]" /> Mic/Cam
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#dc2626]" /> Location
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#a855f7]" /> File Reach
+          </span>
+        </div>
+      </div>
+
+      {/* Hover Floating Tooltip (Nodes or Sectors) */}
+      {(hoveredNode || hoveredSector) && !isDragging && (
+        <div
+          role="tooltip"
+          style={{
+            left: tooltipCoords.left,
+            top: tooltipCoords.top,
+            backgroundColor: 'rgba(12, 18, 29, 0.96)',
+            borderColor: 'rgba(148, 163, 184, 0.35)',
+          }}
+          className="pointer-events-none absolute z-30 w-[304px] rounded-xl border p-3.5 text-slate-200 shadow-2xl backdrop-blur-md"
+        >
+          {hoveredNode ? (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {hoveredNode.iconUrl && !failedIcons.has(hoveredNode.iconUrl) && (
+                    <Image
+                      src={hoveredNode.iconUrl}
+                      alt=""
+                      width={16}
+                      height={16}
+                      unoptimized
+                      className="w-4 h-4 rounded-full object-cover shrink-0"
+                    />
+                  )}
+                  <span className="font-bold text-sm text-white truncate">
+                    {hoveredNode.app_name}
+                  </span>
+                </div>
+                {hoveredNode.hasActiveHardware && (
+                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-200 border border-pink-500/40 shrink-0">
+                    live
                   </span>
                 )}
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => setPopupNodeId(null)}
-                  className="px-4 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--foreground)] text-xs font-bold cursor-pointer hover:bg-[var(--surface-subtle)]"
-                >
-                  Close
-                </button>
+              <div className="text-[11px] font-mono text-slate-400 truncate">
+                {hoveredNode.process_name} · PID {hoveredNode.pid || '—'} ·{' '}
+                {RING_DEFS[hoveredNode.ring]?.title}
+              </div>
+
+              <div className="text-[10px] font-mono text-slate-400 truncate">
+                {hoveredNode.path || 'No executable path'}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px] font-mono">
+                {[
+                  {
+                    label: 'Camera',
+                    s: permBadgeStyle(
+                      hoveredNode.webcam?.permission !== 'Unknown'
+                        ? hoveredNode.webcam?.permission
+                        : npPerms.webcam,
+                      hoveredNode.camActive
+                    ),
+                  },
+                  {
+                    label: 'Mic',
+                    s: permBadgeStyle(
+                      hoveredNode.microphone?.permission !== 'Unknown'
+                        ? hoveredNode.microphone?.permission
+                        : npPerms.microphone,
+                      hoveredNode.micActive
+                    ),
+                  },
+                  {
+                    label: 'Location',
+                    s: permBadgeStyle(
+                      hoveredNode.location?.permission !== 'Unknown'
+                        ? hoveredNode.location?.permission
+                        : npPerms.location,
+                      hoveredNode.locationActive
+                    ),
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="p-1.5 rounded bg-slate-900/70 border border-slate-700/40"
+                  >
+                    <div className="text-[9px] text-slate-400 uppercase">{item.label}</div>
+                    <span className={`inline-block mt-0.5 px-1.5 py-0.2 rounded-full border ${item.s.cls}`}>
+                      {item.s.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="text-[10px] font-mono text-slate-400 pt-1">
+                Click node to inspect details &amp; controls.
               </div>
             </div>
-          </div>
-        )}
-      </div>
+          ) : hoveredSector ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-sm text-white truncate">
+                  {hoveredSector.name}
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  {hoveredSector.appCount} {hoveredSector.appCount === 1 ? 'app' : 'apps'}
+                </span>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400">
+                {RING_DEFS[hoveredSector.ring]?.title}
+              </div>
+              <div className="text-[11px] text-slate-300 leading-relaxed">
+                {(hoveredSector.appsPreview || []).slice(0, 4).join(', ')}
+                {hoveredSector.appCount > 4 ? ` +${hoveredSector.appCount - 4} more` : ''}
+              </div>
+              <div className="text-[10px] font-mono text-slate-400 pt-0.5">
+                Click sector to expand or clear focus.
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
 
-      {/* Bottom Compact Status Strip */}
-      <div className="relative z-20 px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--card-bg)]/90 flex items-center justify-between gap-3 text-[11px] font-mono text-[var(--muted-text)]">
-        <div className="truncate">
-          {telemetry?.meta ? (
-            <>
-              <strong className="text-[var(--foreground)]">
-                {telemetry.meta.running_apps_count}
-              </strong>{' '}
-              running / {telemetry.meta.total_apps_tracked} tracked · User:{' '}
-              <strong className="text-[var(--foreground)]">{telemetry.meta.active_user}</strong>
-            </>
-          ) : (
-            'Awaiting telemetry snapshot'
-          )}
-        </div>
-        <div className="hidden sm:flex items-center gap-3 text-[10px] text-[var(--subtle-text)] shrink-0">
-          <span>Hover: expand</span>
-          <span>·</span>
-          <span>Click: drill / inspect</span>
-          <span>·</span>
-          <span className="uppercase">{telemetryStatus}</span>
-        </div>
-      </div>
+      {/* Screen-Reader Live Telemetry Summary */}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {`${nodes.length} running applications. ${ringCounts[1]} Windows core, ${ringCounts[2]} drive space, ${ringCounts[3]} user profiles, ${ringCounts[4]} user subdirectories.`}
+      </p>
     </div>
   );
 }

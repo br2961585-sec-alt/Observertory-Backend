@@ -7,13 +7,51 @@ import {
   useCallback,
   useMemo,
   useEffect,
+  useRef,
   useSyncExternalStore,
 } from 'react';
-import { systemData as initialSystemData } from '../data/mockData';
 
 const ObservatoryContext = createContext(null);
 const THEME_STORAGE_KEY = 'observatory-theme';
 const THEME_EVENT = 'observatory-theme-change';
+const PREFS_STORAGE_KEY = 'observatory-preferences';
+const PREFS_EVENT = 'observatory-prefs-change';
+const DEFAULT_PREFS = { visibleLayers: [1, 2, 3, 4], samplingIntervalMs: 1500 };
+const DEFAULT_PREFS_JSON = JSON.stringify(DEFAULT_PREFS);
+
+function parsePrefs(raw) {
+  try {
+    const parsed = JSON.parse(raw);
+    const layers = Array.isArray(parsed?.visibleLayers)
+      ? parsed.visibleLayers.filter((n) => [1, 2, 3, 4].includes(Number(n))).map(Number)
+      : DEFAULT_PREFS.visibleLayers;
+    const interval = Number(parsed?.samplingIntervalMs);
+    return {
+      visibleLayers: layers,
+      samplingIntervalMs: Number.isFinite(interval) && interval >= 500 && interval <= 10000 ? interval : 1500,
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function getClientPrefsRaw() {
+  return window.localStorage.getItem(PREFS_STORAGE_KEY) || DEFAULT_PREFS_JSON;
+}
+
+function subscribePrefs(callback) {
+  window.addEventListener(PREFS_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(PREFS_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function writePrefs(nextPrefs) {
+  window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(nextPrefs));
+  window.dispatchEvent(new Event(PREFS_EVENT));
+}
 
 function getClientTheme() {
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -39,18 +77,35 @@ function subscribeTheme(callback) {
 }
 
 export function ObservatoryProvider({ children }) {
-  const [data, setData] = useState(initialSystemData);
   const [telemetry, setTelemetry] = useState(null);
   const [telemetryStatus, setTelemetryStatus] = useState('loading'); // 'loading' | 'live' | 'stale' | 'snapshot' | 'offline'
-  const [selectedNode, setSelectedNode] = useState(null);
-  const [visibleLayers, setVisibleLayers] = useState([1, 2, 3, 4]);
-  const [isSimulating, setIsSimulating] = useState(true);
-  const [filterQuery, setFilterQuery] = useState('');
-  const [viewMode, setViewMode] = useState('focused'); // 'focused' | 'expanded'
-  const [expandedRing, setExpandedRing] = useState(null); // null | 1 | 2 | 3
+  const [telemetryError, setTelemetryError] = useState(null);
+  const [controlCapabilities, setControlCapabilities] = useState({
+    control_enabled: false,
+    can_terminate: false,
+    can_toggle_permissions: false,
+    pid: null,
+    port: null,
+    mode: 'headless_or_offline',
+  });
+
+  const [selectedAppId, setSelectedAppId] = useState(null);
+  const [hoveredAppId, setHoveredAppId] = useState(null);
+  const [focusedSectorKey, setFocusedSectorKey] = useState(null);
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
 
-  // Theme state synced via external store (localStorage + OS prefers-color-scheme fallback)
+  const [runningOnly, setRunningOnly] = useState(true);
+  const [accessFilter, setAccessFilter] = useState('all'); // 'all' | 'hardware' | 'location' | 'files'
+  const [filterQuery, setFilterQuery] = useState('');
+
+  const [isPolling, setIsPolling] = useState(true);
+
+  const inflightTelemetryRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  const prefsRaw = useSyncExternalStore(subscribePrefs, getClientPrefsRaw, () => DEFAULT_PREFS_JSON);
+  const { visibleLayers, samplingIntervalMs } = useMemo(() => parsePrefs(prefsRaw), [prefsRaw]);
+
   const theme = useSyncExternalStore(subscribeTheme, getClientTheme, () => 'light');
   const themeSource = useSyncExternalStore(
     subscribeTheme,
@@ -63,40 +118,81 @@ export function ObservatoryProvider({ children }) {
   }, [theme]);
 
   useEffect(() => {
-    let active = true;
-
-    const loadTelemetry = async () => {
-      try {
-        const res = await fetch('/api/telemetry', { cache: 'no-store' });
-        const payload = await res.json();
-        if (!active) return;
-        if (res.ok && payload && Array.isArray(payload.apps)) {
-          setTelemetry(payload);
-          setTelemetryStatus(payload.freshness || 'live');
-        } else {
-          setTelemetryStatus('offline');
-        }
-      } catch {
-        if (active) {
-          setTelemetryStatus('offline');
-        }
-      }
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
     };
+  }, []);
 
-    loadTelemetry();
+  const refreshTelemetry = useCallback(async ({ force = false } = {}) => {
+    if (!force && inflightTelemetryRef.current) return null;
+    inflightTelemetryRef.current = true;
+    try {
+      const res = await fetch('/api/telemetry', { cache: 'no-store' });
+      const payload = await res.json();
+      if (!mountedRef.current) return null;
 
-    if (!isSimulating) {
-      return () => {
-        active = false;
-      };
+      if (res.ok && payload && Array.isArray(payload.apps)) {
+        setTelemetry(payload);
+        setTelemetryStatus(payload.freshness || 'live');
+        setTelemetryError(null);
+        return payload;
+      }
+
+      setTelemetryStatus('offline');
+      setTelemetryError(payload?.message || 'collector.json unavailable');
+      return null;
+    } catch {
+      if (mountedRef.current) {
+        setTelemetryStatus('offline');
+        setTelemetryError('Unable to reach /api/telemetry');
+      }
+      return null;
+    } finally {
+      inflightTelemetryRef.current = false;
+    }
+  }, []);
+
+  const refreshCapabilities = useCallback(async () => {
+    try {
+      const res = await fetch('/api/control/capabilities', { cache: 'no-store' });
+      const caps = await res.json();
+      if (mountedRef.current && res.ok && caps) {
+        setControlCapabilities(caps);
+      }
+    } catch {
+      // Headless or backend offline
+    }
+  }, []);
+
+  useEffect(() => {
+    const initialKick = window.setTimeout(() => {
+      refreshTelemetry();
+      refreshCapabilities();
+    }, 0);
+
+    if (!isPolling) {
+      return () => window.clearTimeout(initialKick);
     }
 
-    const timer = window.setInterval(loadTelemetry, 1500);
+    const telemetryTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        refreshTelemetry();
+      }
+    }, samplingIntervalMs);
+
+    const capsTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        refreshCapabilities();
+      }
+    }, 10000);
+
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      window.clearTimeout(initialKick);
+      window.clearInterval(telemetryTimer);
+      window.clearInterval(capsTimer);
     };
-  }, [isSimulating]);
+  }, [isPolling, samplingIntervalMs, refreshTelemetry, refreshCapabilities]);
 
   const setTheme = useCallback((nextTheme) => {
     if (nextTheme !== 'light' && nextTheme !== 'dark') return;
@@ -118,151 +214,177 @@ export function ObservatoryProvider({ children }) {
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
-  // Toggle telemetry sampling state
-  const toggleSimulation = useCallback(() => {
-    setIsSimulating((prev) => !prev);
+  const togglePolling = useCallback(() => {
+    setIsPolling((prev) => !prev);
   }, []);
 
-  // Select a node (app, connection, permission, or sector)
-  const selectNode = useCallback((node) => {
-    setSelectedNode(node);
-    if (node) {
+  const toggleLayer = useCallback((layerId) => {
+    const current = parsePrefs(getClientPrefsRaw());
+    const exists = current.visibleLayers.includes(layerId);
+    const nextLayers = exists
+      ? current.visibleLayers.filter((id) => id !== layerId)
+      : [...current.visibleLayers, layerId].sort((a, b) => a - b);
+    writePrefs({ ...current, visibleLayers: nextLayers });
+  }, []);
+
+  const setSamplingIntervalMs = useCallback((nextMs) => {
+    const current = parsePrefs(getClientPrefsRaw());
+    const valid = Number(nextMs);
+    writePrefs({
+      ...current,
+      samplingIntervalMs: Number.isFinite(valid) && valid >= 500 && valid <= 10000 ? valid : 1500,
+    });
+  }, []);
+
+  const resetPreferences = useCallback(() => {
+    window.localStorage.removeItem(PREFS_STORAGE_KEY);
+    window.dispatchEvent(new Event(PREFS_EVENT));
+  }, []);
+
+  const selectApp = useCallback((appOrId) => {
+    const id = typeof appOrId === 'string' ? appOrId : appOrId?.id || null;
+    setSelectedAppId(id);
+    if (id) {
       setIsInspectorOpen(true);
     }
   }, []);
 
-  // Clear selected node
-  const clearSelectedNode = useCallback(() => {
-    setSelectedNode(null);
+  const clearSelectedApp = useCallback(() => {
+    setSelectedAppId(null);
     setIsInspectorOpen(false);
   }, []);
 
-  // Toggle visibility of a specific directory ring layer
-  const toggleLayer = useCallback((layerId) => {
-    setVisibleLayers((prev) =>
-      prev.includes(layerId) ? prev.filter((id) => id !== layerId) : [...prev, layerId]
-    );
-  }, []);
+  const apps = useMemo(() => telemetry?.apps || [], [telemetry]);
 
-  // Update process classification status
-  const updateAppRisk = useCallback((appId, newRisk) => {
-    setData((prev) => ({
-      ...prev,
-      apps: prev.apps.map((app) =>
-        app.id === appId ? { ...app, riskLevel: newRisk } : app
-      ),
-    }));
-    setSelectedNode((prev) =>
-      prev && prev.id === appId ? { ...prev, riskLevel: newRisk } : prev
-    );
-  }, []);
+  const selectedApp = useMemo(() => {
+    if (!selectedAppId) return null;
+    return apps.find((a) => a.id === selectedAppId) || null;
+  }, [apps, selectedAppId]);
 
-  // Terminate process in active session state
-  const terminateApp = useCallback((appId) => {
-    setData((prev) => ({
-      ...prev,
-      apps: prev.apps.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'terminated',
-              cpu: 0,
-              logs: [
-                ...(app.logs || []),
-                `[${new Date().toLocaleTimeString()}] SIGTERM received: Process terminated.`,
-              ],
-            }
-          : app
-      ),
-    }));
-    setSelectedNode((prev) =>
-      prev && prev.id === appId
-        ? {
-            ...prev,
-            status: 'terminated',
-            cpu: 0,
-            logs: [
-              ...(prev.logs || []),
-              `[${new Date().toLocaleTimeString()}] SIGTERM received: Process terminated.`,
-            ],
-          }
-        : prev
-    );
-  }, []);
-
-  // Restart process in active session state
-  const restartApp = useCallback((appId) => {
-    setData((prev) => ({
-      ...prev,
-      apps: prev.apps.map((app) =>
-        app.id === appId
-          ? {
-              ...app,
-              status: 'running',
-              cpu: +(Math.random() * 8 + 2).toFixed(1),
-              logs: [
-                ...(app.logs || []),
-                `[${new Date().toLocaleTimeString()}] RESTART: Process active.`,
-              ],
-            }
-          : app
-      ),
-    }));
-    setSelectedNode((prev) =>
-      prev && prev.id === appId
-        ? {
-            ...prev,
-            status: 'running',
-            cpu: +(Math.random() * 8 + 2).toFixed(1),
-            logs: [
-              ...(prev.logs || []),
-              `[${new Date().toLocaleTimeString()}] RESTART: Process active.`,
-            ],
-          }
-        : prev
-    );
-  }, []);
-
-  // Filtered applications list based on search bar query
   const filteredApps = useMemo(() => {
     const query = filterQuery.toLowerCase().trim();
-    if (!query) return data.apps;
-    return data.apps.filter(
-      (app) =>
-        app.name.toLowerCase().includes(query) ||
-        app.pid.toString().includes(query) ||
-        app.directoryTier.toLowerCase().includes(query) ||
-        app.description.toLowerCase().includes(query)
-    );
-  }, [data.apps, filterQuery]);
+    return apps.filter((app) => {
+      const ring = app.spatial?.effective_ring || app.spatial?.ring || 2;
+      if (!visibleLayers.includes(ring)) return false;
+      if (runningOnly && !app.is_running) return false;
+      if (accessFilter === 'hardware' && !app.has_active_hardware) return false;
+      if (accessFilter === 'location' && !app.has_active_location) return false;
+      if (accessFilter === 'files' && !app.file_reach?.has_access) return false;
+
+      if (!query) return true;
+      return (
+        app.app_name.toLowerCase().includes(query) ||
+        app.process_name.toLowerCase().includes(query) ||
+        app.path.toLowerCase().includes(query) ||
+        app.spatial.zone.toLowerCase().includes(query) ||
+        app.pids.some((p) => String(p).includes(query))
+      );
+    });
+  }, [apps, filterQuery, visibleLayers, runningOnly, accessFilter]);
+
+  const terminateProcess = useCallback(
+    async (pids, includeChildren = true) => {
+      const res = await fetch('/api/control/terminate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pids, include_children: includeChildren }),
+      });
+      const data = await res
+        .json()
+        .catch(() => ({ ok: false, message: 'Invalid response from control endpoint.' }));
+      if (res.status === 503) {
+        await refreshCapabilities();
+      }
+      await refreshTelemetry({ force: true });
+      return { status: res.status, data };
+    },
+    [refreshTelemetry, refreshCapabilities]
+  );
+
+  const setCapabilityPermission = useCallback(
+    async ({ capability, state, packageFamilyName = '', confirmNonPackaged = false }) => {
+      const res = await fetch('/api/control/permission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          capability,
+          state,
+          package_family_name: packageFamilyName,
+          confirm_nonpackaged: confirmNonPackaged,
+        }),
+      });
+      const data = await res
+        .json()
+        .catch(() => ({ ok: false, message: 'Invalid response from control endpoint.' }));
+      if (res.status === 503) {
+        await refreshCapabilities();
+      }
+      if (res.ok && data?.ok) {
+        await refreshTelemetry({ force: true });
+      }
+      return { status: res.status, data };
+    },
+    [refreshTelemetry, refreshCapabilities]
+  );
+
+  const openWindowsPrivacySettings = useCallback(
+    async (capability) => {
+      const res = await fetch('/api/control/open-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ capability }),
+      });
+      const data = await res
+        .json()
+        .catch(() => ({ ok: false, message: 'Invalid response from control endpoint.' }));
+      if (res.status === 503) {
+        await refreshCapabilities();
+      }
+      return { status: res.status, data };
+    },
+    [refreshCapabilities]
+  );
 
   const value = {
-    system: data.system,
-    apps: data.apps,
-    filteredApps,
     telemetry,
     telemetryStatus,
-    permissions: data.permissions,
-    connections: data.connections,
-    protection: data.protection,
-    selectedNode,
-    selectNode,
-    clearSelectedNode,
-    visibleLayers,
-    toggleLayer,
-    isSimulating,
-    toggleSimulation,
-    filterQuery,
-    setFilterQuery,
-    updateAppRisk,
-    terminateApp,
-    restartApp,
-    viewMode,
-    setViewMode,
-    expandedRing,
-    setExpandedRing,
+    telemetryError,
+    meta: telemetry?.meta || null,
+    skeleton: telemetry?.skeleton || null,
+    fileSummary: telemetry?.file_summary || null,
+    locationStatus: telemetry?.location_status || null,
+    nonpackagedPermissions: telemetry?.nonpackaged_permissions || null,
+    apps,
+    filteredApps,
+    controlCapabilities,
+    selectedAppId,
+    selectedApp,
+    selectApp,
+    clearSelectedApp,
+    hoveredAppId,
+    setHoveredAppId,
+    focusedSectorKey,
+    setFocusedSectorKey,
     isInspectorOpen,
     setIsInspectorOpen,
+    visibleLayers,
+    toggleLayer,
+    runningOnly,
+    setRunningOnly,
+    accessFilter,
+    setAccessFilter,
+    filterQuery,
+    setFilterQuery,
+    isPolling,
+    togglePolling,
+    samplingIntervalMs,
+    setSamplingIntervalMs,
+    resetPreferences,
+    refreshTelemetry,
+    refreshCapabilities,
+    terminateProcess,
+    setCapabilityPermission,
+    openWindowsPrivacySettings,
     theme,
     themeSource,
     setTheme,

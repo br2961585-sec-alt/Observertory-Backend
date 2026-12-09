@@ -8,11 +8,18 @@ import Button from '../ui/Button';
 
 /**
  * Top Navigation Bar
- * Brand identity, core route navigation, sampling toggle, and light/dark theme switcher.
+ * Displays live collector/control status, route links, theme switcher, and polling control.
  */
 export default function Navbar() {
   const pathname = usePathname();
-  const { isSimulating, toggleSimulation, theme, toggleTheme } = useObservatory();
+  const {
+    telemetryStatus,
+    controlCapabilities,
+    isPolling,
+    togglePolling,
+    theme,
+    toggleTheme,
+  } = useObservatory();
 
   const navLinks = [
     { href: '/', label: 'Overview', icon: Terminal },
@@ -21,9 +28,30 @@ export default function Navbar() {
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
+  const statusPresentation = (() => {
+    if (!isPolling) {
+      return { label: 'Paused', dotClass: 'bg-[var(--subtle-text)]' };
+    }
+    switch (telemetryStatus) {
+      case 'live':
+        return {
+          label: controlCapabilities.control_enabled ? 'Live · Controls' : 'Live · Read-Only',
+          dotClass: 'bg-emerald-500 animate-pulse',
+        };
+      case 'stale':
+        return { label: 'Stale', dotClass: 'bg-amber-500' };
+      case 'snapshot':
+        return { label: 'Snapshot', dotClass: 'bg-amber-400' };
+      case 'offline':
+        return { label: 'Offline', dotClass: 'bg-red-500' };
+      default:
+        return { label: 'Connecting', dotClass: 'bg-[var(--accent-orange)] animate-pulse' };
+    }
+  })();
+
   return (
     <header className="h-14 bg-[var(--card-bg)] border-b-2 border-[var(--border-color)] px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 select-none shrink-0 z-30 shadow-[0_2px_0_var(--shadow-color)]">
-      {/* Left: Brand & Telemetry Indicator */}
+      {/* Left: Brand & Telemetry Status */}
       <div className="flex items-center gap-2.5 min-w-0">
         <Link href="/" className="flex items-center gap-2 group shrink-0">
           <div className="w-7 h-7 rounded-lg border-2 border-[var(--border-color)] bg-[var(--accent-orange)] flex items-center justify-center text-white font-black shadow-[2px_2px_0_var(--shadow-color)] group-hover:scale-105 transition-transform">
@@ -36,14 +64,13 @@ export default function Navbar() {
 
         <div className="hidden md:block h-5 w-[2px] bg-[var(--border-subtle)]" />
 
-        <div className="hidden lg:flex items-center gap-1.5 text-xs font-semibold">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isSimulating ? 'bg-[var(--accent-orange)] animate-pulse' : 'bg-[var(--subtle-text)]'
-            }`}
-          />
+        <div
+          className="hidden lg:flex items-center gap-1.5 text-xs font-semibold"
+          title={`Collector: ${telemetryStatus} | Control server: ${controlCapabilities.control_enabled ? 'active' : 'offline'}`}
+        >
+          <span className={`w-2 h-2 rounded-full ${statusPresentation.dotClass}`} />
           <span className="font-mono text-[11px] text-[var(--muted-text)]">
-            {isSimulating ? 'Live' : 'Paused'}
+            {statusPresentation.label}
           </span>
         </div>
       </div>
@@ -72,7 +99,7 @@ export default function Navbar() {
         })}
       </nav>
 
-      {/* Right: Theme Toggle & Sampling Control */}
+      {/* Right: Theme Toggle & Polling Control */}
       <div className="flex items-center gap-2 shrink-0">
         <Button
           variant="secondary"
@@ -90,18 +117,18 @@ export default function Navbar() {
         </Button>
 
         <Button
-          variant={isSimulating ? 'secondary' : 'primary'}
+          variant={isPolling ? 'secondary' : 'primary'}
           size="sm"
-          onClick={toggleSimulation}
+          onClick={togglePolling}
           className="text-[11px]"
-          title={isSimulating ? 'Pause live sampling' : 'Resume live sampling'}
+          title={isPolling ? 'Pause telemetry polling' : 'Resume telemetry polling'}
         >
           <Activity
             className={`w-3.5 h-3.5 ${
-              isSimulating ? 'text-[var(--accent-orange)]' : 'text-white'
+              isPolling ? 'text-[var(--accent-orange)]' : 'text-white'
             }`}
           />
-          <span className="hidden sm:inline">{isSimulating ? 'Pause' : 'Resume'}</span>
+          <span className="hidden sm:inline">{isPolling ? 'Pause' : 'Resume'}</span>
         </Button>
       </div>
     </header>
