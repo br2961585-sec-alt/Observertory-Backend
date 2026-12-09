@@ -16,6 +16,47 @@ function resolveAssemblyPath() {
   return candidates.find((candidate) => fs.existsSync(candidate)) || candidates[0];
 }
 
+function excludeAssemblyFromLoaders(rules, assemblyAbs) {
+  if (!Array.isArray(rules)) return;
+
+  const matchesPrevExclude = (prevExclude, filePath) => {
+    if (!prevExclude) return false;
+    if (typeof prevExclude === 'function') return prevExclude(filePath);
+    if (prevExclude instanceof RegExp) return prevExclude.test(filePath);
+    if (Array.isArray(prevExclude)) {
+      return prevExclude.some((item) => matchesPrevExclude(item, filePath));
+    }
+    return false;
+  };
+
+  for (const rule of rules) {
+    if (!rule || typeof rule !== 'object') continue;
+
+    if (Array.isArray(rule.oneOf)) {
+      excludeAssemblyFromLoaders(rule.oneOf, assemblyAbs);
+    }
+
+    const uses = Array.isArray(rule.use) ? rule.use : rule.use ? [rule.use] : [];
+    const shouldExclude = uses.some((entry) => {
+      const loader = typeof entry === 'string' ? entry : entry?.loader;
+      return (
+        typeof loader === 'string' &&
+        (loader.includes('react-refresh') || loader.includes('next-swc-loader'))
+      );
+    });
+
+    if (shouldExclude) {
+      const prevExclude = rule.exclude;
+      rule.exclude = (filePath) => {
+        if (filePath && path.resolve(filePath) === assemblyAbs) {
+          return true;
+        }
+        return matchesPrevExclude(prevExclude, filePath);
+      };
+    }
+  }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: path.resolve(__dirname, '..'),
@@ -23,7 +64,9 @@ const nextConfig = {
     externalDir: true,
   },
   webpack: (config) => {
-    config.resolve.alias['@observatory-assembly'] = resolveAssemblyPath();
+    const assemblyAbs = path.resolve(resolveAssemblyPath());
+    config.resolve.alias['@observatory-assembly'] = assemblyAbs;
+    excludeAssemblyFromLoaders(config.module.rules, assemblyAbs);
     return config;
   },
 };
