@@ -29,3 +29,8 @@ desktop.ini
 *.zip
 *.rar
 *.tar.gz
+
+# Packaging & build artifacts
+dist/
+build/
+*.egg-info/
