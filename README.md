@@ -6,22 +6,23 @@ This repository contains the standalone local backend and spatial geometry engin
 
 ## Architecture: The Three Core Engines
 
-Observatory operates without an external cloud backend or intermediate HTTP server. All data gathering happens locally on the user's machine:
+Observatory runs completely locally on the user's machine with zero cloud dependencies and zero third-party Python packages:
 
 ```
 +-------------------------------------------------------------+
-| 1. Local Python Telemetry Engine (acquired.py)              |
+| 1. Local Python Telemetry & Control Engine (acquired.py)    |
 |    - Inspects WASAPI audio capture sessions (Microphone)    |
-|    - Reads Windows ConsentStore registry (Camera & Mic)     |
+|    - Reads/toggles ConsentStore (Mic, Webcam, Location)     |
 |    - Watches sensitive user folders (Pictures, Docs, etc.)  |
-|    - Classifies process paths into 4-tier ring hierarchy    |
+|    - Extracts Rings 2-4 app icons into icons/               |
+|    - Serves loopback HTTP control API (--serve)             |
 +-------------------------------------------------------------+
                               |
                               v  (Periodically writes)
 +-------------------------------------------------------------+
 | 2. Telemetry State Contract (collector.json)                |
-|    - Unified JSON snapshot of running apps, hardware status,|
-|      filesystem reaches, and disk skeleton structure        |
+|    - Unified JSON snapshot of running apps, hardware/       |
+|      location permissions, file reach, icons, and skeleton  |
 +-------------------------------------------------------------+
                               |
                               v  (Ingested by)
@@ -30,8 +31,7 @@ Observatory operates without an external cloud backend or intermediate HTTP serv
 |    - Normalizes apps into 4 physical ring sectors           |
 |    - Computes area-proportional radii & sector angles       |
 |    - Resolves deterministic target (x, y) coordinates       |
-|    - Manages accordion fisheye weighting on hover/focus     |
-|    - Feeds ready-to-draw nodes to your web dashboard        |
+|    - Feeds ready-to-draw nodes & metadata to reference UI   |
 +-------------------------------------------------------------+
 ```
 
@@ -41,15 +41,17 @@ Observatory operates without an external cloud backend or intermediate HTTP serv
 
 | File | Purpose |
 | :--- | :--- |
-| `acquired.py` | 100% self-contained local Python daemon gathering hardware & filesystem telemetry (Zero dependencies). |
+| `acquired.py` | Self-contained local Python daemon & optional `--serve` control server (Zero dependencies). |
+| `observatory_backend/` | Package wrappers re-exporting all engines from `acquired.py` (`python -m observatory_backend`). |
 | `collector.json` | Telemetry data snapshot and schema contract (pre-seeded for offline dev). |
 | `assembly.js` | Universal data assembly and 4-tier sunburst geometry engine. |
-| `run_acquired.bat` | 1-click Windows batch launcher for `acquired.py`. |
-| `install_dependencies.bat` | 1-click batch installer for `acquired.py` accelerator dependencies (`psutil`, `pycaw`, `watchdog`). |
-| `requirements.txt` | Python package dependency specifications. |
-| `reference/` | Interactive UI prototype & visual reference for the 4-tier sunburst radar ([YouTube Demo](https://www.youtube.com/shorts/cfytP6Eb5AM?feature=share)). |
+| `reference/` | Interactive 4-tier sunburst radar UI + one-click `start_observatory.bat` launcher ([YouTube Demo](https://www.youtube.com/shorts/cfytP6Eb5AM?feature=share)). |
+| `run_acquired.bat` | 1-click headless telemetry daemon launcher (`acquired.py` / `.pyz`). |
+| `scripts/build_bundle.py` | Builds portable zero-dependency zipapp (`dist/observatory-daemon.pyz`). |
+| `tests/` | Automated unit and live Windows verification suite (`python -m unittest discover -s tests -v`). |
+| `pyproject.toml` | Zero-dependency package metadata (`dependencies = []`). |
 | `REFERENCES.md` | Attributions for open-source GitHub references adapted into the engines. |
-| `.gitignore` | Standard exclusions for temporary, PID, and cache files. |
+| `.gitignore` | Exclusions for runtime PID files, cached `icons/`, `dist/`, and `__pycache__/`. |
 
 ---
 
@@ -64,14 +66,14 @@ The engine is 100% self-contained and runs using Python's standard library with 
 - **Zero `pip install` required.**
 - **Zero virtual environments required.**
 
-### 3. Start the Daemon
-Double-click `run_acquired.bat` or run via terminal:
+### 3. Start Telemetry + Interactive UI (Recommended)
+Double-click [`reference/start_observatory.bat`](reference/start_observatory.bat) or run from the repository root:
 ```powershell
-python acquired.py 1.5
+python acquired.py 1.5 --serve --port 8765 --open-ui
 ```
-*(The optional argument `1.5` specifies the refresh interval in seconds.)*
+This runs the 1.5-second telemetry loop, hosts the dashboard on `http://127.0.0.1:8765/reference/`, and enables interactive **End Task** process termination and **Camera / Mic / Location** permission controls.
 
-The daemon will continuously update `collector.json` in place with atomic file replacements.
+For headless collector-only output to `collector.json`, double-click `run_acquired.bat` or run `python acquired.py 1.5`.
 
 ---
 
@@ -149,15 +151,21 @@ Every application is categorized into one of four concentric physical rings base
 ```json
 {
   "meta": {
-    "version": "1.0.0",
-    "timestamp": 1794825116.22,
-    "scan_time": "2026-11-16 16:01:56",
+    "version": "2.0.0",
+    "timestamp": 1796803112.08,
+    "scan_time": "2026-12-09 13:28:32",
     "refresh_interval_sec": 1.5,
     "active_user": "bhuva",
-    "total_apps_tracked": 120,
-    "running_apps_count": 103,
+    "total_apps_tracked": 147,
+    "running_apps_count": 115,
     "active_hardware_count": 0,
+    "active_location_count": 0,
     "apps_with_file_reach": 0
+  },
+  "nonpackaged_permissions": {
+    "microphone": "Allow",
+    "webcam": "Allow",
+    "location": "Allow"
   },
   "skeleton": {
     "ring1_windows": ["Windows"],
@@ -175,14 +183,17 @@ Every application is categorized into one of four concentric physical rings base
       "primary_pid": 14208,
       "pids": [14208, 12840],
       "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "package_family_name": "",
+      "per_app_permissions_supported": false,
       "is_running": true,
       "spatial": {
         "ring": 2,
         "zone": "Drive Space",
         "location_keys": ["C:\\Program Files", "Google", "Chrome"]
       },
-      "microphone": { "active": false },
-      "webcam": { "active": false },
+      "microphone": { "active": false, "permission": "Allow" },
+      "webcam": { "active": false, "permission": "Allow" },
+      "location": { "active": false, "permission": "Allow" },
       "file_reach": {
         "has_access": false,
         "folders_touched": []

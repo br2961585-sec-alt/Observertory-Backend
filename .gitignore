@@ -10,10 +10,11 @@ venv/
 env/
 ENV/
 
-# Observatory runtime PID and temp files
+# Observatory runtime PID, temp, and cached app icon files
 *.pid
 *.tmp
 *.log
+icons/
 
 # OS generated files
 .DS_Store

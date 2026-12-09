@@ -24,6 +24,7 @@ def build_pyz(output_name: str = "observatory-daemon.pyz") -> str:
     os.makedirs(DIST_DIR, exist_ok=True)
     target = os.path.join(DIST_DIR, output_name)
     with tempfile.TemporaryDirectory() as staging:
+        shutil.copy2(os.path.join(ROOT_DIR, "acquired.py"), os.path.join(staging, "acquired.py"))
         dest_pkg = os.path.join(staging, "observatory_backend")
         shutil.copytree(
             PKG_DIR,
@@ -34,7 +35,7 @@ def build_pyz(output_name: str = "observatory-daemon.pyz") -> str:
             staging,
             target=target,
             interpreter="/usr/bin/env python3",
-            main="observatory_backend.daemon:main",
+            main="acquired:main",
             compressed=True,
         )
     return target
