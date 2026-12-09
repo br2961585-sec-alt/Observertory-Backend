@@ -1,0 +1,3 @@
+# observatory-backend requires ZERO external runtime packages on Windows (Python 3.9+).
+# All telemetry engines (Win32/PEB, WASAPI COM, ConsentStore, ReadDirectoryChangesW,
+# Spatial Sunburst) run natively on Python's standard library + ctypes/winreg.

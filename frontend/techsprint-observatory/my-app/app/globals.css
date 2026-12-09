@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  /* Core Surfaces */
+  --background: #f4f4f6;
+  --foreground: #111111;
+  --card-bg: #ffffff;
+  --surface-subtle: #f4f4f6;
+  --surface-muted: #e4e7eb;
+  --surface-zebra: #fafafa;
+  --surface-tinted: #fff5f0;
+
+  /* Typography & Borders */
+  --muted-text: #525866;
+  --subtle-text: #666666;
+  --border-color: #111111;
+  --border-subtle: #e5e7eb;
+  --shadow-color: #111111;
+
+  /* Brand & Semantic Accents */
+  --accent-orange: #ff4d00;
+  --accent-orange-hover: #e04400;
+  --dot-color: #d1d5db;
+
+  /* Visualization / Canvas Tokens */
+  --canvas-bg: #ffffff;
+  --canvas-grid: #e5e7eb;
+  --canvas-ring-stroke: #cbd5e1;
+  --canvas-sector-bg: #ffffff;
+  --canvas-sector-dim: #fafafa;
+  --canvas-sector-hover: #f8fafc;
+  --canvas-core-bg: #f1f5f9;
+  --canvas-core-inner: #e2e8f0;
+  --canvas-core-stroke: #94a3b8;
+  --ring1-color: #111111;
+  --ring2-color: #525866;
+  --ring3-color: #ff4d00;
+  --ring4-color: #2f8f7c;
+
+  /* Semantic Status Text */
+  --status-optimal: #047857;
+  --status-warn: #b45309;
+  --status-danger: #dc2626;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Surfaces — Obsidian Radar Palette */
+  --background: #0a0e14;
+  --foreground: #e2eaf4;
+  --card-bg: #111822;
+  --surface-subtle: #16202e;
+  --surface-muted: #1e293b;
+  --surface-zebra: #0e151f;
+  --surface-tinted: rgba(255, 87, 20, 0.12);
+
+  /* Typography & Borders */
+  --muted-text: #94a3b8;
+  --subtle-text: #7c8ea6;
+  --border-color: #2b3b4e;
+  --border-subtle: #1f2d3d;
+  --shadow-color: #03060a;
+
+  /* Brand & Semantic Accents */
+  --accent-orange: #ff5714;
+  --accent-orange-hover: #ff6e33;
+  --dot-color: #1d2a3a;
+
+  /* Visualization / Canvas Tokens */
+  --canvas-bg: #0c121a;
+  --canvas-grid: #1c2938;
+  --canvas-ring-stroke: #2c4057;
+  --canvas-sector-bg: #121b26;
+  --canvas-sector-dim: #0e1620;
+  --canvas-sector-hover: #192534;
+  --canvas-core-bg: #162231;
+  --canvas-core-inner: #1d2c3f;
+  --canvas-core-stroke: #476282;
+  --ring1-color: #33506e;
+  --ring2-color: #3d7ea6;
+  --ring3-color: #6d5bb0;
+  --ring4-color: #2f8f7c;
+
+  /* Semantic Status Text */
+  --status-optimal: #34d399;
+  --status-warn: #fbbf24;
+  --status-danger: #f87171;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card-bg);
+  --color-accent: var(--accent-orange);
+  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Custom Industrial Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-muted);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-orange);
+}
+
+/* Industrial Dot Grid Pattern */
+.dot-grid {
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Neo-Brutalist Component Utilities */
+.nothing-card {
+  background-color: var(--card-bg);
+  border: 2px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0px var(--shadow-color);
+}
+
+.nothing-card-sm {
+  background-color: var(--card-bg);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0px var(--shadow-color);
+}
+
+.nothing-btn {
+  border: 2px solid var(--border-color);
+  border-radius: 9999px;
+  box-shadow: 2px 2px 0px var(--shadow-color);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.nothing-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--shadow-color) !important;
+}
+
+.nothing-input {
+  border: 2px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0px var(--shadow-color);
+  transition: all 0.15s ease;
+}
+
+.nothing-input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0px var(--accent-orange);
+}

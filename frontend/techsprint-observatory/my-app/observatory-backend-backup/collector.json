@@ -1,0 +1,5653 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "timestamp": 1795784152.0166228,
+    "scan_time": "2026-11-27 18:25:52",
+    "refresh_interval_sec": 1.5,
+    "active_user": "dhanu",
+    "total_apps_tracked": 137,
+    "running_apps_count": 120,
+    "active_hardware_count": 1,
+    "apps_with_file_reach": 0
+  },
+  "timestamp": 1795784152.0166228,
+  "scan_time": "2026-11-27 18:25:52",
+  "refresh_interval_sec": 1.5,
+  "total_apps_tracked": 137,
+  "active_hardware_count": 1,
+  "running_apps_count": 120,
+  "apps_with_file_reach": 0,
+  "skeleton": {
+    "ring1_windows": [
+      "Windows"
+    ],
+    "ring2_drive": [
+      "C:\\Program Files",
+      "C:\\Program Files (x86)",
+      "C:\\ProgramData",
+      "D:\\"
+    ],
+    "ring3_users": [
+      "All Users",
+      "Default",
+      "Default User",
+      "dhanu",
+      "Public",
+      "Rajes",
+      "WsiAccount"
+    ],
+    "ring4_active_user": {
+      "username": "dhanu",
+      "subdirectories": [
+        "AppData",
+        "Downloads",
+        "Documents",
+        "Music",
+        "Videos"
+      ]
+    }
+  },
+  "file_summary": {
+    "monitored_folders": [
+      "Pictures (C:\\Users\\dhanu\\OneDrive\\Pictures)",
+      "Documents (C:\\Users\\dhanu\\OneDrive\\Documents)",
+      "Desktop (C:\\Users\\dhanu\\OneDrive\\Desktop)",
+      "Downloads (C:\\Users\\dhanu\\Downloads)",
+      "Documents (C:\\Users\\dhanu\\Documents)"
+    ],
+    "folder_counts": {
+      "Pictures": 0,
+      "Documents": 0,
+      "Desktop": 0,
+      "Downloads": 0
+    },
+    "recent_events": [],
+    "app_activity": {}
+  },
+  "apps": [
+    {
+      "app_name": "Discord",
+      "process_name": "Discord.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9270\\Discord.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9270\\Discord.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Discord"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9270\\Discord.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9270",
+        "is_pwa": false
+      },
+      "pids": [
+        6660,
+        10836,
+        27840,
+        31904,
+        33040,
+        36264
+      ],
+      "primary_pid": 6660,
+      "is_running": true,
+      "microphone": {
+        "active": true,
+        "last_start": "2026-07-26 23:13:22",
+        "wasapi_session": true
+      },
+      "webcam": {
+        "active": false,
+        "last_start": "2026-07-20 23:46:30"
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Google Chrome",
+      "process_name": "chrome.exe",
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "exe_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Google",
+          "Google Chrome"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "parent_dir": "C:\\Program Files\\Google\\Chrome\\Application",
+        "is_pwa": false
+      },
+      "pids": [
+        4844,
+        5396,
+        5524,
+        9392,
+        12304,
+        15392,
+        19508,
+        25480,
+        26004,
+        31200,
+        35152
+      ],
+      "primary_pid": 4844,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-09-29 14:57:53",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "nvcontainer",
+      "process_name": "nvcontainer.exe",
+      "path": "C:\\Program Files\\NVIDIA Corporation\\NvContainer\\nvcontainer.exe",
+      "exe_path": "C:\\Program Files\\NVIDIA Corporation\\NvContainer\\nvcontainer.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "NVIDIA Corporation",
+          "nvcontainer"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\NVIDIA Corporation\\NvContainer\\nvcontainer.exe",
+        "parent_dir": "C:\\Program Files\\NVIDIA Corporation\\NvContainer",
+        "is_pwa": false
+      },
+      "pids": [
+        5516,
+        13428,
+        32532,
+        34448
+      ],
+      "primary_pid": 5516,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-06-14 23:09:24",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Python",
+      "process_name": "python.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Python"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Python\\Python314",
+        "is_pwa": false
+      },
+      "pids": [
+        7040,
+        8172,
+        19240
+      ],
+      "primary_pid": 7040,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": "2026-05-07 15:59:56"
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Firefox",
+      "process_name": "firefox.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\firefox.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\firefox.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Firefox"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\firefox.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root",
+        "is_pwa": false
+      },
+      "pids": [
+        12496,
+        16304,
+        16824,
+        18896,
+        24928,
+        25196,
+        26784,
+        32896,
+        36252,
+        36860
+      ],
+      "primary_pid": 12496,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-09-13 13:06:34",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": "2026-09-13 11:47:14"
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "5319275A.WhatsAppDesktop",
+      "process_name": "5319275A.WhatsAppDesktop",
+      "path": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm",
+      "exe_path": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "5319275A.WhatsAppDesktop"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-10-04 20:35:33",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft.ScreenSketch",
+      "process_name": "Microsoft.ScreenSketch",
+      "path": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+      "exe_path": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Microsoft.ScreenSketch"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.ScreenSketch_8wekyb3d8bbwe",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-08-18 00:54:32",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft.XboxGamingOverlay",
+      "process_name": "Microsoft.XboxGamingOverlay",
+      "path": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
+      "exe_path": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Microsoft.XboxGamingOverlay"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-08-18 01:05:59",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Mozilla.Firefox",
+      "process_name": "Mozilla.Firefox",
+      "path": "Mozilla.Firefox_n80bbvh6b1yt2",
+      "exe_path": "Mozilla.Firefox_n80bbvh6b1yt2",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Mozilla.Firefox"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_n80bbvh6b1yt2",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-09-13 13:06:34",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "GTA5_Enhanced.exe",
+      "process_name": "GTA5_Enhanced.exe",
+      "path": "C:\\Games\\Grand Theft Auto V Enhanced\\GTA5_Enhanced.exe",
+      "exe_path": "C:\\Games\\Grand Theft Auto V Enhanced\\GTA5_Enhanced.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Games",
+          "GTA5_Enhanced.exe"
+        ],
+        "sector_path": [
+          "C:\\Games"
+        ],
+        "full_address": "C:\\Games\\Grand Theft Auto V Enhanced\\GTA5_Enhanced.exe",
+        "parent_dir": "C:\\Games\\Grand Theft Auto V Enhanced",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-01-04 22:28:33",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "TogetherAfterDark",
+      "process_name": "TogetherAfterDark.exe",
+      "path": "C:\\Program Files\\Epic Games\\TogetherAfterDarkoE1Q2\\TogetherAfterDark.exe",
+      "exe_path": "C:\\Program Files\\Epic Games\\TogetherAfterDarkoE1Q2\\TogetherAfterDark.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Epic Games",
+          "TogetherAfterDark"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Epic Games\\TogetherAfterDarkoE1Q2\\TogetherAfterDark.exe",
+        "parent_dir": "C:\\Program Files\\Epic Games\\TogetherAfterDarkoE1Q2",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-07-20 23:47:06",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "We Were Here Together.exe",
+      "process_name": "We Were Here Together.exe",
+      "path": "C:\\Program Files\\Epic Games\\WeWereHereTogethertwF3d\\We Were Here Together.exe",
+      "exe_path": "C:\\Program Files\\Epic Games\\WeWereHereTogethertwF3d\\We Were Here Together.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Epic Games",
+          "We Were Here Together.exe"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Epic Games\\WeWereHereTogethertwF3d\\We Were Here Together.exe",
+        "parent_dir": "C:\\Program Files\\Epic Games\\WeWereHereTogethertwF3d",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-02-06 23:41:07",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "We Were Here",
+      "process_name": "We Were Here.exe",
+      "path": "C:\\Program Files\\Epic Games\\WeWereHerezKp9b\\We Were Here.exe",
+      "exe_path": "C:\\Program Files\\Epic Games\\WeWereHerezKp9b\\We Were Here.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Epic Games",
+          "We Were Here"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Epic Games\\WeWereHerezKp9b\\We Were Here.exe",
+        "parent_dir": "C:\\Program Files\\Epic Games\\WeWereHerezKp9b",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-07-26 23:30:37",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Discord.exe",
+      "process_name": "Discord.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9225\\Discord.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9225\\Discord.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Discord.exe"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9225\\Discord.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\Discord\\app-1.0.9225",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-02-20 19:58:54",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Fears to Fathom - Woodbury Getaway.exe",
+      "process_name": "Fears to Fathom - Woodbury Getaway.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\Temp\\Rar$EXa22400.16281.rartemp\\Fears to Fathom \u2013 Woodbury Getaway\\Fears to Fathom - Woodbury Getaway.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\Temp\\Rar$EXa22400.16281.rartemp\\Fears to Fathom \u2013 Woodbury Getaway\\Fears to Fathom - Woodbury Getaway.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Fears to Fathom - Woodbury Getaway.exe"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\Temp\\Rar$EXa22400.16281.rartemp\\Fears to Fathom \u2013 Woodbury Getaway\\Fears to Fathom - Woodbury Getaway.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\Temp\\Rar$EXa22400.16281.rartemp\\Fears to Fathom \u2013 Woodbury Getaway",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-06-12 00:00:26",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Zoom Meetings",
+      "process_name": "Zoom.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Zoom Meetings"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Roaming\\Zoom\\bin",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-01-08 22:55:10",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Fears To Fathom.exe",
+      "process_name": "Fears To Fathom.exe",
+      "path": "C:\\Users\\dhanu\\Downloads\\Fears To Fathom v1.1.2(1)\\Fears To Fathom v1.1.2\\Fears To Fathom.exe",
+      "exe_path": "C:\\Users\\dhanu\\Downloads\\Fears To Fathom v1.1.2(1)\\Fears To Fathom v1.1.2\\Fears To Fathom.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "Downloads",
+          "Fears To Fathom.exe"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "Downloads"
+        ],
+        "full_address": "C:\\Users\\dhanu\\Downloads\\Fears To Fathom v1.1.2(1)\\Fears To Fathom v1.1.2\\Fears To Fathom.exe",
+        "parent_dir": "C:\\Users\\dhanu\\Downloads\\Fears To Fathom v1.1.2(1)\\Fears To Fathom v1.1.2",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2025-11-09 00:13:01",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Fears to Fathom - Ironbark Lookout",
+      "process_name": "Fears to Fathom - Ironbark Lookout.exe",
+      "path": "C:\\Users\\dhanu\\Downloads\\Fears-to-Fathom-IL-SteamRIP.com\\Fears to Fathom Ironbark Lookout\\Fears to Fathom - Ironbark Lookout.exe",
+      "exe_path": "C:\\Users\\dhanu\\Downloads\\Fears-to-Fathom-IL-SteamRIP.com\\Fears to Fathom Ironbark Lookout\\Fears to Fathom - Ironbark Lookout.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "Downloads",
+          "Fears to Fathom - Ironbark Lookout"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "Downloads"
+        ],
+        "full_address": "C:\\Users\\dhanu\\Downloads\\Fears-to-Fathom-IL-SteamRIP.com\\Fears to Fathom Ironbark Lookout\\Fears to Fathom - Ironbark Lookout.exe",
+        "parent_dir": "C:\\Users\\dhanu\\Downloads\\Fears-to-Fathom-IL-SteamRIP.com\\Fears to Fathom Ironbark Lookout",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-08-29 15:29:51",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Fears to Fathom - Scratch Creek.exe",
+      "process_name": "Fears to Fathom - Scratch Creek.exe",
+      "path": "C:\\Users\\dhanu\\Downloads\\Fears.to.Fathom-Scratch.Creek-SteamRIP.com\\Fears to Fathom Scratch Creek\\Fears to Fathom - Scratch Creek.exe",
+      "exe_path": "C:\\Users\\dhanu\\Downloads\\Fears.to.Fathom-Scratch.Creek-SteamRIP.com\\Fears to Fathom Scratch Creek\\Fears to Fathom - Scratch Creek.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "Downloads",
+          "Fears to Fathom - Scratch Creek.exe"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "Downloads"
+        ],
+        "full_address": "C:\\Users\\dhanu\\Downloads\\Fears.to.Fathom-Scratch.Creek-SteamRIP.com\\Fears to Fathom Scratch Creek\\Fears to Fathom - Scratch Creek.exe",
+        "parent_dir": "C:\\Users\\dhanu\\Downloads\\Fears.to.Fathom-Scratch.Creek-SteamRIP.com\\Fears to Fathom Scratch Creek",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-06-17 00:24:05",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Host Process for Windows Services",
+      "process_name": "svchost.exe",
+      "path": "C:\\Windows\\System32\\svchost.exe",
+      "exe_path": "C:\\Windows\\System32\\svchost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Host Process for Windows Services"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\svchost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2026-08-18 01:05:58",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "windows.immersivecontrolpanel",
+      "process_name": "windows.immersivecontrolpanel",
+      "path": "windows.immersivecontrolpanel_cw5n1h2txyewy",
+      "exe_path": "windows.immersivecontrolpanel_cw5n1h2txyewy",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "windows.immersivecontrolpanel"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\windows.immersivecontrolpanel_cw5n1h2txyewy",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": "2025-12-02 19:28:22",
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft.WindowsCamera",
+      "process_name": "Microsoft.WindowsCamera",
+      "path": "Microsoft.WindowsCamera_8wekyb3d8bbwe",
+      "exe_path": "Microsoft.WindowsCamera_8wekyb3d8bbwe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Microsoft.WindowsCamera"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsCamera_8wekyb3d8bbwe",
+        "parent_dir": "C:\\Program Files\\WindowsApps",
+        "is_pwa": false
+      },
+      "pids": [],
+      "primary_pid": null,
+      "is_running": false,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": "2026-10-10 21:07:38"
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "System",
+      "process_name": "System",
+      "path": "System",
+      "exe_path": "",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "System",
+        "parent_dir": "",
+        "is_pwa": false
+      },
+      "pids": [
+        4
+      ],
+      "primary_pid": 4,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Registry",
+      "process_name": "Registry",
+      "path": "Registry",
+      "exe_path": "Registry",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Registry"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "Registry",
+        "parent_dir": "",
+        "is_pwa": false
+      },
+      "pids": [
+        280
+      ],
+      "primary_pid": 280,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Driver Foundation - User-mode Driver Framework Host Process",
+      "process_name": "WUDFHost.exe",
+      "path": "C:\\Windows\\System32\\WUDFHost.exe",
+      "exe_path": "C:\\Windows\\System32\\WUDFHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Driver Foundation - User-mode Driver Framework Host Process"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\WUDFHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        884,
+        1940,
+        2084,
+        2140,
+        3320
+      ],
+      "primary_pid": 884,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Antigravity IDE",
+      "process_name": "Antigravity IDE.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Antigravity IDE\\Antigravity IDE.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Antigravity IDE\\Antigravity IDE.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Antigravity IDE"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Antigravity IDE\\Antigravity IDE.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\Programs\\Antigravity IDE",
+        "is_pwa": false
+      },
+      "pids": [
+        1152,
+        6288,
+        9340,
+        9720,
+        12648,
+        12796,
+        13544,
+        14196,
+        14788,
+        16208,
+        18408,
+        18892,
+        19628,
+        20832,
+        20916,
+        27048,
+        27132,
+        27936,
+        28188,
+        29396,
+        29488,
+        30940,
+        33076,
+        33396,
+        35472,
+        36672
+      ],
+      "primary_pid": 1152,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Credential Guard & VBS Key Isolation",
+      "process_name": "LsaIso.exe",
+      "path": "C:\\Windows\\System32\\LsaIso.exe",
+      "exe_path": "C:\\Windows\\System32\\LsaIso.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Credential Guard & VBS Key Isolation"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\LsaIso.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        1656
+      ],
+      "primary_pid": 1656,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "NVIDIA App\u0000\u00008\u0018\u0001FileVer",
+      "process_name": "NVIDIA Overlay.exe",
+      "path": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe",
+      "exe_path": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "NVIDIA Corporation",
+          "NVIDIA App\u0000\u00008\u0018\u0001FileVer"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe",
+        "parent_dir": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF",
+        "is_pwa": false
+      },
+      "pids": [
+        1772,
+        16324,
+        28164,
+        32080,
+        33432
+      ],
+      "primary_pid": 1772,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Adobe Content Synchronizer",
+      "process_name": "CoreSync.exe",
+      "path": "C:\\Program Files (x86)\\Adobe\\Adobe Sync\\CoreSync\\CoreSync.exe",
+      "exe_path": "C:\\Program Files (x86)\\Adobe\\Adobe Sync\\CoreSync\\CoreSync.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Adobe",
+          "Adobe Content Synchronizer"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Adobe\\Adobe Sync\\CoreSync\\CoreSync.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Adobe\\Adobe Sync\\CoreSync",
+        "is_pwa": false
+      },
+      "pids": [
+        1796
+      ],
+      "primary_pid": 1796,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Usermode Font Driver Host",
+      "process_name": "fontdrvhost.exe",
+      "path": "C:\\Windows\\System32\\fontdrvhost.exe",
+      "exe_path": "C:\\Windows\\System32\\fontdrvhost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Usermode Font Driver Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\fontdrvhost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        1836,
+        10100
+      ],
+      "primary_pid": 1836,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Logon Application",
+      "process_name": "winlogon.exe",
+      "path": "C:\\Windows\\System32\\winlogon.exe",
+      "exe_path": "C:\\Windows\\System32\\winlogon.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Logon Application"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\winlogon.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        2056
+      ],
+      "primary_pid": 2056,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Console Window Host",
+      "process_name": "conhost.exe",
+      "path": "C:\\Windows\\System32\\conhost.exe",
+      "exe_path": "C:\\Windows\\System32\\conhost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Console Window Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\conhost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        2408,
+        2944,
+        4036,
+        5856,
+        8676,
+        11772,
+        11804,
+        14456,
+        16340,
+        20572,
+        21996,
+        24244,
+        26264,
+        28292,
+        30836,
+        34756,
+        37080
+      ],
+      "primary_pid": 2408,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Realtek HD Audio Universal Service",
+      "process_name": "RtkAudUService64.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64_26f0df01c9da165d\\RtkAudUService64.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64_26f0df01c9da165d\\RtkAudUService64.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Realtek HD Audio Universal Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64_26f0df01c9da165d\\RtkAudUService64.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\realtekservice.inf_amd64_26f0df01c9da165d",
+        "is_pwa": false
+      },
+      "pids": [
+        2680,
+        5604,
+        18492
+      ],
+      "primary_pid": 2680,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "NVDisplay.Container",
+      "process_name": "NVDisplay.Container.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvlti.inf_amd64_205d10e9dfea6908\\Display.NvContainer\\NVDisplay.Container.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvlti.inf_amd64_205d10e9dfea6908\\Display.NvContainer\\NVDisplay.Container.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "NVDisplay.Container"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvlti.inf_amd64_205d10e9dfea6908\\Display.NvContainer\\NVDisplay.Container.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\nvlti.inf_amd64_205d10e9dfea6908\\Display.NvContainer",
+        "is_pwa": false
+      },
+      "pids": [
+        3248,
+        15060
+      ],
+      "primary_pid": 3248,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "QMEmulatorService",
+      "process_name": "QMEmulatorService.exe",
+      "path": "C:\\Program Files\\TxGameAssistant\\AppMarket\\QMEmulatorService.exe",
+      "exe_path": "C:\\Program Files\\TxGameAssistant\\AppMarket\\QMEmulatorService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "TxGameAssistant",
+          "QMEmulatorService"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\TxGameAssistant\\AppMarket\\QMEmulatorService.exe",
+        "parent_dir": "C:\\Program Files\\TxGameAssistant\\AppMarket",
+        "is_pwa": false
+      },
+      "pids": [
+        3404
+      ],
+      "primary_pid": 3404,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud UI Helper",
+      "process_name": "Creative Cloud UI Helper.exe",
+      "path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud UI Helper.exe",
+      "exe_path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud UI Helper.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Adobe",
+          "Creative Cloud UI Helper"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud UI Helper.exe",
+        "parent_dir": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC",
+        "is_pwa": false
+      },
+      "pids": [
+        3812,
+        16828,
+        17700,
+        31724
+      ],
+      "primary_pid": 3812,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "MemCompression",
+      "process_name": "MemCompression",
+      "path": "MemCompression",
+      "exe_path": "MemCompression",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "MemCompression"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "MemCompression",
+        "parent_dir": "",
+        "is_pwa": false
+      },
+      "pids": [
+        3816
+      ],
+      "primary_pid": 3816,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Edge WebView2",
+      "process_name": "msedgewebview2.exe",
+      "path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.33\\msedgewebview2.exe",
+      "exe_path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.33\\msedgewebview2.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Microsoft",
+          "Microsoft Edge WebView2"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.33\\msedgewebview2.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.33",
+        "is_pwa": false
+      },
+      "pids": [
+        4152,
+        7260,
+        23284,
+        32360,
+        33724,
+        35708
+      ],
+      "primary_pid": 4152,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Remote Mouse",
+      "process_name": "RemoteMouseCore.exe",
+      "path": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseCore.exe",
+      "exe_path": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseCore.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Remote Mouse",
+          "Remote Mouse"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseCore.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Remote Mouse",
+        "is_pwa": false
+      },
+      "pids": [
+        4272,
+        13356
+      ],
+      "primary_pid": 4272,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Spooler SubSystem App",
+      "process_name": "spoolsv.exe",
+      "path": "C:\\Windows\\System32\\spoolsv.exe",
+      "exe_path": "C:\\Windows\\System32\\spoolsv.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Spooler SubSystem App"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\spoolsv.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        4916
+      ],
+      "primary_pid": 4916,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "AISpeech Audio Effect Control Service",
+      "process_name": "AISControlService.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\aispeechapo.inf_amd64_e77aa1c430b08cf5\\AISControlService.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\aispeechapo.inf_amd64_e77aa1c430b08cf5\\AISControlService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "AISpeech Audio Effect Control Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\aispeechapo.inf_amd64_e77aa1c430b08cf5\\AISControlService.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\aispeechapo.inf_amd64_e77aa1c430b08cf5",
+        "is_pwa": false
+      },
+      "pids": [
+        5180
+      ],
+      "primary_pid": 5180,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "GameInput",
+      "process_name": "GameInputRedistService.exe",
+      "path": "C:\\Program Files\\Microsoft GameInput\\x64\\GameInputRedistService.exe",
+      "exe_path": "C:\\Program Files\\Microsoft GameInput\\x64\\GameInputRedistService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "GameInput"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Program Files\\Microsoft GameInput\\x64\\GameInputRedistService.exe",
+        "parent_dir": "",
+        "is_pwa": false
+      },
+      "pids": [
+        5224,
+        5616
+      ],
+      "primary_pid": 5224,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud Update Service",
+      "process_name": "AdobeUpdateService.exe",
+      "path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ElevationManager\\AdobeUpdateService.exe",
+      "exe_path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ElevationManager\\AdobeUpdateService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Common Files",
+          "Creative Cloud Update Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ElevationManager\\AdobeUpdateService.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ElevationManager",
+        "is_pwa": false
+      },
+      "pids": [
+        5236
+      ],
+      "primary_pid": 5236,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Intel(R) Innovation Platform Framework Service Container",
+      "process_name": "ipfsvc.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dtt_sw.inf_amd64_eff1f30039f77f6b\\ipfsvc.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dtt_sw.inf_amd64_eff1f30039f77f6b\\ipfsvc.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Intel(R) Innovation Platform Framework Service Container"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dtt_sw.inf_amd64_eff1f30039f77f6b\\ipfsvc.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dtt_sw.inf_amd64_eff1f30039f77f6b",
+        "is_pwa": false
+      },
+      "pids": [
+        5244
+      ],
+      "primary_pid": 5244,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "IntelAudioService",
+      "process_name": "IntelAudioService.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\intcoed.inf_amd64_66ea546960968650\\AS\\IAS\\IntelAudioService.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\intcoed.inf_amd64_66ea546960968650\\AS\\IAS\\IntelAudioService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "IntelAudioService"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\intcoed.inf_amd64_66ea546960968650\\AS\\IAS\\IntelAudioService.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\intcoed.inf_amd64_66ea546960968650\\AS\\IAS",
+        "is_pwa": false
+      },
+      "pids": [
+        5260
+      ],
+      "primary_pid": 5260,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "LenovoVantageService",
+      "process_name": "LenovoVantageService.exe",
+      "path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantageService.exe",
+      "exe_path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantageService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Lenovo",
+          "LenovoVantageService"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantageService.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9",
+        "is_pwa": false
+      },
+      "pids": [
+        5296
+      ],
+      "primary_pid": 5296,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Intel(R) Innovation Platform Framework Service",
+      "process_name": "ipf_uf.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_uf.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_uf.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Intel(R) Innovation Platform Framework Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_uf.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1",
+        "is_pwa": false
+      },
+      "pids": [
+        5320
+      ],
+      "primary_pid": 5320,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Lenovo Fn and function keys service",
+      "process_name": "LenovoUtilityService.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\LenovoUtilityService.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\LenovoUtilityService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Lenovo Fn and function keys service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\LenovoUtilityService.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a",
+        "is_pwa": false
+      },
+      "pids": [
+        5356
+      ],
+      "primary_pid": 5356,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "McAfee WebAdvisor(service)",
+      "process_name": "servicehost.exe",
+      "path": "C:\\Program Files\\McAfee\\WebAdvisor\\servicehost.exe",
+      "exe_path": "C:\\Program Files\\McAfee\\WebAdvisor\\servicehost.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "McAfee",
+          "McAfee WebAdvisor(service)"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\McAfee\\WebAdvisor\\servicehost.exe",
+        "parent_dir": "C:\\Program Files\\McAfee\\WebAdvisor",
+        "is_pwa": false
+      },
+      "pids": [
+        5372
+      ],
+      "primary_pid": 5372,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "NahimicService",
+      "process_name": "NahimicService.exe",
+      "path": "C:\\Windows\\System32\\NahimicService.exe",
+      "exe_path": "C:\\Windows\\System32\\NahimicService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "NahimicService"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\NahimicService.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        5420,
+        11728,
+        15700
+      ],
+      "primary_pid": 5420,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Realtek Bluetooth Service Application",
+      "process_name": "RtkBtManServ.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\rtkbtfilter.inf_amd64_11c43d8cdd0436a1\\RtkBtManServ.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\rtkbtfilter.inf_amd64_11c43d8cdd0436a1\\RtkBtManServ.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Realtek Bluetooth Service Application"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\rtkbtfilter.inf_amd64_11c43d8cdd0436a1\\RtkBtManServ.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\rtkbtfilter.inf_amd64_11c43d8cdd0436a1",
+        "is_pwa": false
+      },
+      "pids": [
+        5428
+      ],
+      "primary_pid": 5428,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Intel(R) Dynamic Application Loader Host Interface",
+      "process_name": "jhi_service.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dal.inf_amd64_8a3f88e34f6b8385\\jhi_service.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dal.inf_amd64_8a3f88e34f6b8385\\jhi_service.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Intel(R) Dynamic Application Loader Host Interface"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dal.inf_amd64_8a3f88e34f6b8385\\jhi_service.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\dal.inf_amd64_8a3f88e34f6b8385",
+        "is_pwa": false
+      },
+      "pids": [
+        5436
+      ],
+      "primary_pid": 5436,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "SchedulerService",
+      "process_name": "SchedulerService.exe",
+      "path": "C:\\Program Files\\MiniTool ShadowMaker\\SchedulerService.exe",
+      "exe_path": "C:\\Program Files\\MiniTool ShadowMaker\\SchedulerService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "MiniTool ShadowMaker",
+          "SchedulerService"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\MiniTool ShadowMaker\\SchedulerService.exe",
+        "parent_dir": "C:\\Program Files\\MiniTool ShadowMaker",
+        "is_pwa": false
+      },
+      "pids": [
+        5448
+      ],
+      "primary_pid": 5448,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "PrivadoVPN",
+      "process_name": "PrivadoVPN.Service.exe",
+      "path": "C:\\Program Files (x86)\\PrivadoVPN\\PrivadoVPN.Service.exe",
+      "exe_path": "C:\\Program Files (x86)\\PrivadoVPN\\PrivadoVPN.Service.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "PrivadoVPN",
+          "PrivadoVPN"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\PrivadoVPN\\PrivadoVPN.Service.exe",
+        "parent_dir": "C:\\Program Files (x86)\\PrivadoVPN",
+        "is_pwa": false
+      },
+      "pids": [
+        5460
+      ],
+      "primary_pid": 5460,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Remote Mouse Service",
+      "process_name": "RemoteMouseService.exe",
+      "path": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseService.exe",
+      "exe_path": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Remote Mouse",
+          "Remote Mouse Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Remote Mouse\\RemoteMouseService.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Remote Mouse",
+        "is_pwa": false
+      },
+      "pids": [
+        5480
+      ],
+      "primary_pid": 5480,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "UDC Service",
+      "process_name": "UDClientService.exe",
+      "path": "C:\\Windows\\System32\\drivers\\lenovo\\UDC\\Service\\UDClientService.exe",
+      "exe_path": "C:\\Windows\\System32\\drivers\\lenovo\\UDC\\Service\\UDClientService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "UDC Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\drivers\\lenovo\\UDC\\Service\\UDClientService.exe",
+        "parent_dir": "C:\\Windows\\System32\\drivers\\lenovo\\UDC\\Service",
+        "is_pwa": false
+      },
+      "pids": [
+        5492
+      ],
+      "primary_pid": 5492,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "XtuService",
+      "process_name": "XtuService.exe",
+      "path": "C:\\Windows\\SysWOW64\\XtuService.exe",
+      "exe_path": "C:\\Windows\\SysWOW64\\XtuService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "XtuService"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\SysWOW64\\XtuService.exe",
+        "parent_dir": "C:\\Windows\\SysWOW64",
+        "is_pwa": false
+      },
+      "pids": [
+        5500
+      ],
+      "primary_pid": 5500,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "AgentService",
+      "process_name": "AgentService.exe",
+      "path": "C:\\Program Files\\MiniTool ShadowMaker\\AgentService.exe",
+      "exe_path": "C:\\Program Files\\MiniTool ShadowMaker\\AgentService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "MiniTool ShadowMaker",
+          "AgentService"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\MiniTool ShadowMaker\\AgentService.exe",
+        "parent_dir": "C:\\Program Files\\MiniTool ShadowMaker",
+        "is_pwa": false
+      },
+      "pids": [
+        5508
+      ],
+      "primary_pid": 5508,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Subsystem for Linux Service",
+      "process_name": "wslservice.exe",
+      "path": "C:\\Program Files\\WSL\\wslservice.exe",
+      "exe_path": "C:\\Program Files\\WSL\\wslservice.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WSL",
+          "Windows Subsystem for Linux Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WSL\\wslservice.exe",
+        "parent_dir": "C:\\Program Files\\WSL",
+        "is_pwa": false
+      },
+      "pids": [
+        5564
+      ],
+      "primary_pid": 5564,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender Core Service",
+      "process_name": "MpDefenderCoreService.exe",
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MpDefenderCoreService.exe",
+      "exe_path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MpDefenderCoreService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "Microsoft Defender Core Service"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MpDefenderCoreService.exe",
+        "parent_dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0",
+        "is_pwa": false
+      },
+      "pids": [
+        5572
+      ],
+      "primary_pid": 5572,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender Antimalware Service",
+      "process_name": "MsMpEng.exe",
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MsMpEng.exe",
+      "exe_path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MsMpEng.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "Microsoft Defender Antimalware Service"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\MsMpEng.exe",
+        "parent_dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0",
+        "is_pwa": false
+      },
+      "pids": [
+        5580
+      ],
+      "primary_pid": 5580,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Intel(R) Management Engine WMI Provider Registration",
+      "process_name": "WMIRegistrationService.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\mewmiprov.inf_amd64_58a0ea2de06916f7\\WMIRegistrationService.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\mewmiprov.inf_amd64_58a0ea2de06916f7\\WMIRegistrationService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Intel(R) Management Engine WMI Provider Registration"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\mewmiprov.inf_amd64_58a0ea2de06916f7\\WMIRegistrationService.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\mewmiprov.inf_amd64_58a0ea2de06916f7",
+        "is_pwa": false
+      },
+      "pids": [
+        5592
+      ],
+      "primary_pid": 5592,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Manages the firewall and controls the VPN tunnel",
+      "process_name": "WindscribeService.exe",
+      "path": "C:\\Program Files\\Windscribe\\WindscribeService.exe",
+      "exe_path": "C:\\Program Files\\Windscribe\\WindscribeService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Windscribe",
+          "Manages the firewall and controls the VPN tunnel"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Windscribe\\WindscribeService.exe",
+        "parent_dir": "C:\\Program Files\\Windscribe",
+        "is_pwa": false
+      },
+      "pids": [
+        5636
+      ],
+      "primary_pid": 5636,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "NotifyMe",
+      "process_name": "CoreTelemetryPlugin.exe",
+      "path": "C:\\ProgramData\\Lenovo\\Udc\\Hosts\\x64\\CoreTelemetryPlugin.exe",
+      "exe_path": "C:\\ProgramData\\Lenovo\\Udc\\Hosts\\x64\\CoreTelemetryPlugin.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "NotifyMe"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Lenovo\\Udc\\Hosts\\x64\\CoreTelemetryPlugin.exe",
+        "parent_dir": "C:\\ProgramData\\Lenovo\\Udc\\Hosts\\x64",
+        "is_pwa": false
+      },
+      "pids": [
+        5696,
+        7208,
+        37076
+      ],
+      "primary_pid": 5696,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender Network Inspection Service",
+      "process_name": "NisSrv.exe",
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\NisSrv.exe",
+      "exe_path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\NisSrv.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "Microsoft Defender Network Inspection Service"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\NisSrv.exe",
+        "parent_dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0",
+        "is_pwa": false
+      },
+      "pids": [
+        7352
+      ],
+      "primary_pid": 7352,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "OfficeClickToRun",
+      "process_name": "OfficeClickToRun.exe",
+      "path": "C:\\Program Files\\Common Files\\microsoft shared\\ClickToRun\\OfficeClickToRun.exe",
+      "exe_path": "C:\\Program Files\\Common Files\\microsoft shared\\ClickToRun\\OfficeClickToRun.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Common Files",
+          "OfficeClickToRun"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Common Files\\microsoft shared\\ClickToRun\\OfficeClickToRun.exe",
+        "parent_dir": "C:\\Program Files\\Common Files\\microsoft shared\\ClickToRun",
+        "is_pwa": false
+      },
+      "pids": [
+        8384
+      ],
+      "primary_pid": 8384,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft (R) Aggregator Host",
+      "process_name": "AggregatorHost.exe",
+      "path": "C:\\Windows\\System32\\AggregatorHost.exe",
+      "exe_path": "C:\\Windows\\System32\\AggregatorHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Microsoft (R) Aggregator Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\AggregatorHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        8832
+      ],
+      "primary_pid": 8832,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "QuickLook",
+      "process_name": "QuickLook.exe",
+      "path": "C:\\Program Files\\WindowsApps\\21090PaddyXu.QuickLook_4.5.0.0_neutral__egxr34yet59cg\\Package\\QuickLook.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\21090PaddyXu.QuickLook_4.5.0.0_neutral__egxr34yet59cg\\Package\\QuickLook.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "QuickLook"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\21090PaddyXu.QuickLook_4.5.0.0_neutral__egxr34yet59cg\\Package\\QuickLook.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\21090PaddyXu.QuickLook_4.5.0.0_neutral__egxr34yet59cg\\Package",
+        "is_pwa": false
+      },
+      "pids": [
+        9256
+      ],
+      "primary_pid": 9256,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Rpc Locator",
+      "process_name": "Locator.exe",
+      "path": "C:\\Windows\\System32\\Locator.exe",
+      "exe_path": "C:\\Windows\\System32\\Locator.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Rpc Locator"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\Locator.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        9300
+      ],
+      "primary_pid": 9300,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "WMI Provider Host",
+      "process_name": "WmiPrvSE.exe",
+      "path": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe",
+      "exe_path": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "WMI Provider Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe",
+        "parent_dir": "C:\\Windows\\System32\\wbem",
+        "is_pwa": false
+      },
+      "pids": [
+        9432,
+        21632
+      ],
+      "primary_pid": 9432,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Hello Security Process",
+      "process_name": "NgcIso.exe",
+      "path": "C:\\Windows\\System32\\NgcIso.exe",
+      "exe_path": "C:\\Windows\\System32\\NgcIso.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Hello Security Process"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\NgcIso.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        9696
+      ],
+      "primary_pid": 9696,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Security Health Service",
+      "process_name": "SecurityHealthService.exe",
+      "path": "C:\\Windows\\System32\\SecurityHealthService.exe",
+      "exe_path": "C:\\Windows\\System32\\SecurityHealthService.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Security Health Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\SecurityHealthService.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        10104
+      ],
+      "primary_pid": 10104,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "LenovoVantage-(LenovoGamingSystemAddin)",
+      "process_name": "LenovoVantage-(LenovoGamingSystemAddin).exe",
+      "path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(LenovoGamingSystemAddin).exe",
+      "exe_path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(LenovoGamingSystemAddin).exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Lenovo",
+          "LenovoVantage-(LenovoGamingSystemAddin)"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(LenovoGamingSystemAddin).exe",
+        "parent_dir": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9",
+        "is_pwa": false
+      },
+      "pids": [
+        10584
+      ],
+      "primary_pid": 10584,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud Core Service",
+      "process_name": "Adobe Desktop Service.exe",
+      "path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ADS\\Adobe Desktop Service.exe",
+      "exe_path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ADS\\Adobe Desktop Service.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Common Files",
+          "Creative Cloud Core Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ADS\\Adobe Desktop Service.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\ADS",
+        "is_pwa": false
+      },
+      "pids": [
+        10872
+      ],
+      "primary_pid": 10872,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "cowork-svc",
+      "process_name": "cowork-svc.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Claude_1.49585.0.0_x64__pzs8sxrjxfjjc\\app\\resources\\cowork-svc.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Claude_1.49585.0.0_x64__pzs8sxrjxfjjc\\app\\resources\\cowork-svc.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "cowork-svc"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Claude_1.49585.0.0_x64__pzs8sxrjxfjjc\\app\\resources\\cowork-svc.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Claude_1.49585.0.0_x64__pzs8sxrjxfjjc\\app\\resources",
+        "is_pwa": false
+      },
+      "pids": [
+        10892
+      ],
+      "primary_pid": 10892,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "GamingServices",
+      "process_name": "gamingservicesnet.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Microsoft.GamingServices_39.118.30001.0_x64__8wekyb3d8bbwe\\gamingservicesnet.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Microsoft.GamingServices_39.118.30001.0_x64__8wekyb3d8bbwe\\gamingservicesnet.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "GamingServices"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.GamingServices_39.118.30001.0_x64__8wekyb3d8bbwe\\gamingservicesnet.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Microsoft.GamingServices_39.118.30001.0_x64__8wekyb3d8bbwe",
+        "is_pwa": false
+      },
+      "pids": [
+        11064,
+        11084
+      ],
+      "primary_pid": 11064,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "IntelGraphicsSoftware.Service",
+      "process_name": "IntelGraphicsSoftware.Service.exe",
+      "path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "IntelGraphicsSoftware.Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software",
+        "is_pwa": false
+      },
+      "pids": [
+        11092
+      ],
+      "primary_pid": 11092,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows PowerShell 5.1",
+      "process_name": "powershell.exe",
+      "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "exe_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows PowerShell 5.1"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "parent_dir": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0",
+        "is_pwa": false
+      },
+      "pids": [
+        11172,
+        16476,
+        18420,
+        23124,
+        24220,
+        24828,
+        31456
+      ],
+      "primary_pid": 11172,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender AI Platform",
+      "process_name": "DefenderAiPlatformHost.exe",
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderAiPlatformHost.exe",
+      "exe_path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderAiPlatformHost.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "Microsoft Defender AI Platform"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderAiPlatformHost.exe",
+        "parent_dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0",
+        "is_pwa": false
+      },
+      "pids": [
+        11304
+      ],
+      "primary_pid": 11304,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Service for Intel(R) PresentMon API clients",
+      "process_name": "PresentMonService.exe",
+      "path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\PresentMonService.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\PresentMonService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Service for Intel(R) PresentMon API clients"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\PresentMonService.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software",
+        "is_pwa": false
+      },
+      "pids": [
+        11764
+      ],
+      "primary_pid": 11764,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "IntelGraphicsSoftware.Service.Graphics",
+      "process_name": "IntelGraphicsSoftware.Service.Graphics.exe",
+      "path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.Graphics.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.Graphics.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "IntelGraphicsSoftware.Service.Graphics"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software\\IntelGraphicsSoftware.Service.Graphics.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\AppUp.IntelArcSoftware_26.36.2702.0_x64__8j3eq9eme6ctt\\VFS\\ProgramFilesX64\\Intel\\Intel Graphics Software",
+        "is_pwa": false
+      },
+      "pids": [
+        11780
+      ],
+      "primary_pid": 11780,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Intel(R) Innovation Platform Framework Utility Application",
+      "process_name": "ipf_helper.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_helper.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_helper.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Intel(R) Innovation Platform Framework Utility Application"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1\\ipf_helper.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\ipf_cpu.inf_amd64_4b6a23f61a3d7da1",
+        "is_pwa": false
+      },
+      "pids": [
+        12016
+      ],
+      "primary_pid": 12016,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Hyper-V Host Compute Service",
+      "process_name": "vmcompute.exe",
+      "path": "C:\\Windows\\System32\\vmcompute.exe",
+      "exe_path": "C:\\Windows\\System32\\vmcompute.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Hyper-V Host Compute Service"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\vmcompute.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        12156
+      ],
+      "primary_pid": 12156,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "User OOBE Broker",
+      "process_name": "UserOOBEBroker.exe",
+      "path": "C:\\Windows\\System32\\oobe\\UserOOBEBroker.exe",
+      "exe_path": "C:\\Windows\\System32\\oobe\\UserOOBEBroker.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "User OOBE Broker"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\oobe\\UserOOBEBroker.exe",
+        "parent_dir": "C:\\Windows\\System32\\oobe",
+        "is_pwa": false
+      },
+      "pids": [
+        12836
+      ],
+      "primary_pid": 12836,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Lively",
+      "process_name": "Lively.exe",
+      "path": "C:\\Program Files\\WindowsApps\\12030rocksdanister.LivelyWallpaper_20262.6.1.0_x64__97hta09mmv6hy\\Build\\Lively.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\12030rocksdanister.LivelyWallpaper_20262.6.1.0_x64__97hta09mmv6hy\\Build\\Lively.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Lively"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\12030rocksdanister.LivelyWallpaper_20262.6.1.0_x64__97hta09mmv6hy\\Build\\Lively.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\12030rocksdanister.LivelyWallpaper_20262.6.1.0_x64__97hta09mmv6hy\\Build",
+        "is_pwa": false
+      },
+      "pids": [
+        12988
+      ],
+      "primary_pid": 12988,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Security notification icon",
+      "process_name": "SecurityHealthSystray.exe",
+      "path": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+      "exe_path": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Security notification icon"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\SecurityHealthSystray.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        13584
+      ],
+      "primary_pid": 13584,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "NVIDIA ShadowPlay Helper\u0000\u00008\u0016\u0001FileVersion\u0000\u000011.0.7.2",
+      "process_name": "nvsphelper64.exe",
+      "path": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\ShadowPlay\\nvsphelper64.exe",
+      "exe_path": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\ShadowPlay\\nvsphelper64.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "NVIDIA Corporation",
+          "NVIDIA ShadowPlay Helper\u0000\u00008\u0016\u0001FileVersion\u0000\u000011.0.7.2"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\ShadowPlay\\nvsphelper64.exe",
+        "parent_dir": "C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\ShadowPlay",
+        "is_pwa": false
+      },
+      "pids": [
+        14236
+      ],
+      "primary_pid": 14236,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Shell Infrastructure Host",
+      "process_name": "sihost.exe",
+      "path": "C:\\Windows\\System32\\sihost.exe",
+      "exe_path": "C:\\Windows\\System32\\sihost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Shell Infrastructure Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\sihost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        14416
+      ],
+      "primary_pid": 14416,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Runtime Broker",
+      "process_name": "RuntimeBroker.exe",
+      "path": "C:\\Windows\\System32\\RuntimeBroker.exe",
+      "exe_path": "C:\\Windows\\System32\\RuntimeBroker.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Runtime Broker"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\RuntimeBroker.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        14588,
+        18212,
+        19264,
+        20364,
+        20508,
+        28320,
+        28804,
+        33936
+      ],
+      "primary_pid": 14588,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Figma Agent",
+      "process_name": "figma_agent.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\FigmaAgent\\figma_agent.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\FigmaAgent\\figma_agent.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "Figma Agent"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\FigmaAgent\\figma_agent.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\FigmaAgent",
+        "is_pwa": false
+      },
+      "pids": [
+        15040
+      ],
+      "primary_pid": 15040,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "MoUSO Core Worker Process",
+      "process_name": "MoUsoCoreWorker.exe",
+      "path": "C:\\Windows\\UUS\\amd64\\MoUsoCoreWorker.exe",
+      "exe_path": "C:\\Windows\\UUS\\amd64\\MoUsoCoreWorker.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "MoUSO Core Worker Process"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\UUS\\amd64\\MoUsoCoreWorker.exe",
+        "parent_dir": "C:\\Windows\\UUS\\amd64",
+        "is_pwa": false
+      },
+      "pids": [
+        15112
+      ],
+      "primary_pid": 15112,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft\u00ae Windows\u00ae Operating System",
+      "process_name": "TextInputHost.exe",
+      "path": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe",
+      "exe_path": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Microsoft\u00ae Windows\u00ae Operating System"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe",
+        "parent_dir": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy",
+        "is_pwa": false
+      },
+      "pids": [
+        15212,
+        17336,
+        17988,
+        22004
+      ],
+      "primary_pid": 15212,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "agy",
+      "process_name": "agy.exe",
+      "path": "C:\\Users\\dhanu\\.gemini\\bin\\agy.exe",
+      "exe_path": "C:\\Users\\dhanu\\.gemini\\bin\\agy.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          ".gemini",
+          "agy"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          ".gemini"
+        ],
+        "full_address": "C:\\Users\\dhanu\\.gemini\\bin\\agy.exe",
+        "parent_dir": "C:\\Users\\dhanu\\.gemini\\bin",
+        "is_pwa": false
+      },
+      "pids": [
+        15280,
+        31892
+      ],
+      "primary_pid": 15280,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Cross Device Service",
+      "process_name": "CrossDeviceService.exe",
+      "path": "C:\\Program Files\\WindowsApps\\MicrosoftWindows.CrossDevice_1.26101.77.0_x64__cw5n1h2txyewy\\CrossDeviceService.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\MicrosoftWindows.CrossDevice_1.26101.77.0_x64__cw5n1h2txyewy\\CrossDeviceService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Microsoft Cross Device Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\MicrosoftWindows.CrossDevice_1.26101.77.0_x64__cw5n1h2txyewy\\CrossDeviceService.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\MicrosoftWindows.CrossDevice_1.26101.77.0_x64__cw5n1h2txyewy",
+        "is_pwa": false
+      },
+      "pids": [
+        16044
+      ],
+      "primary_pid": 16044,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Windows Search Protocol Host",
+      "process_name": "SearchProtocolHost.exe",
+      "path": "C:\\Windows\\System32\\SearchProtocolHost.exe",
+      "exe_path": "C:\\Windows\\System32\\SearchProtocolHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Microsoft Windows Search Protocol Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\SearchProtocolHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        17268
+      ],
+      "primary_pid": 17268,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "This utility controls special keyboard functions like hotkeys and function keys, on your Lenovo notebook.",
+      "process_name": "FnHotkeyUtility.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyUtility.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyUtility.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "This utility controls special keyboard functions like hotkeys and function keys, on your Lenovo notebook."
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyUtility.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a",
+        "is_pwa": false
+      },
+      "pids": [
+        17292
+      ],
+      "primary_pid": 17292,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Start Experience Host",
+      "process_name": "StartMenuExperienceHost.exe",
+      "path": "C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe",
+      "exe_path": "C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Windows Start Experience Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe",
+        "parent_dir": "C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy",
+        "is_pwa": false
+      },
+      "pids": [
+        17468
+      ],
+      "primary_pid": 17468,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "FnHotkeyCapsLKNumLK",
+      "process_name": "FnHotkeyCapsLKNumLK.exe",
+      "path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyCapsLKNumLK.exe",
+      "exe_path": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyCapsLKNumLK.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "FnHotkeyCapsLKNumLK"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a\\FnHotkeyCapsLKNumLK.exe",
+        "parent_dir": "C:\\Windows\\System32\\DriverStore\\FileRepository\\lenovofnandfunctionkeys.inf_amd64_5e21bf389d23855a",
+        "is_pwa": false
+      },
+      "pids": [
+        19344
+      ],
+      "primary_pid": 19344,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Sink to receive asynchronous callbacks for WMI client application",
+      "process_name": "unsecapp.exe",
+      "path": "C:\\Windows\\System32\\wbem\\unsecapp.exe",
+      "exe_path": "C:\\Windows\\System32\\wbem\\unsecapp.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Sink to receive asynchronous callbacks for WMI client application"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\wbem\\unsecapp.exe",
+        "parent_dir": "C:\\Windows\\System32\\wbem",
+        "is_pwa": false
+      },
+      "pids": [
+        19552,
+        29412
+      ],
+      "primary_pid": 19552,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "LenovoVantage-(VantageCoreAddin)",
+      "process_name": "LenovoVantage-(VantageCoreAddin).exe",
+      "path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(VantageCoreAddin).exe",
+      "exe_path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(VantageCoreAddin).exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Lenovo",
+          "LenovoVantage-(VantageCoreAddin)"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(VantageCoreAddin).exe",
+        "parent_dir": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9",
+        "is_pwa": false
+      },
+      "pids": [
+        20300
+      ],
+      "primary_pid": 20300,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "A-Volute NS",
+      "process_name": "nahimicNotifSys.exe",
+      "path": "C:\\Users\\dhanu\\AppData\\Local\\NhNotifSys\\nahimic\\nahimicNotifSys.exe",
+      "exe_path": "C:\\Users\\dhanu\\AppData\\Local\\NhNotifSys\\nahimic\\nahimicNotifSys.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          "AppData",
+          "A-Volute NS"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          "AppData"
+        ],
+        "full_address": "C:\\Users\\dhanu\\AppData\\Local\\NhNotifSys\\nahimic\\nahimicNotifSys.exe",
+        "parent_dir": "C:\\Users\\dhanu\\AppData\\Local\\NhNotifSys\\nahimic",
+        "is_pwa": false
+      },
+      "pids": [
+        20604
+      ],
+      "primary_pid": 20604,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Explorer",
+      "process_name": "explorer.exe",
+      "path": "C:\\Windows\\explorer.exe",
+      "exe_path": "C:\\Windows\\explorer.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Windows Explorer"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\explorer.exe",
+        "parent_dir": "C:\\Windows",
+        "is_pwa": false
+      },
+      "pids": [
+        21324
+      ],
+      "primary_pid": 21324,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "AppActions",
+      "process_name": "AppActions.exe",
+      "path": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\AppActions.exe",
+      "exe_path": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\AppActions.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "AppActions"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\AppActions.exe",
+        "parent_dir": "C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy",
+        "is_pwa": false
+      },
+      "pids": [
+        21520
+      ],
+      "primary_pid": 21520,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Windows Search Indexer",
+      "process_name": "SearchIndexer.exe",
+      "path": "C:\\Windows\\System32\\SearchIndexer.exe",
+      "exe_path": "C:\\Windows\\System32\\SearchIndexer.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Microsoft Windows Search Indexer"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\SearchIndexer.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        22372
+      ],
+      "primary_pid": 22372,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Shell Experience Host",
+      "process_name": "ShellExperienceHost.exe",
+      "path": "C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe",
+      "exe_path": "C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Windows Shell Experience Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe",
+        "parent_dir": "C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy",
+        "is_pwa": false
+      },
+      "pids": [
+        22508
+      ],
+      "primary_pid": 22508,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender Session Helper",
+      "process_name": "DefenderSessionHelper.exe",
+      "path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderSessionHelper.exe",
+      "exe_path": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderSessionHelper.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "Microsoft Defender Session Helper"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0\\DefenderSessionHelper.exe",
+        "parent_dir": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26100.4-0",
+        "is_pwa": false
+      },
+      "pids": [
+        23168
+      ],
+      "primary_pid": 23168,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "WidgetService.exe",
+      "process_name": "WidgetService.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\\WidgetService\\WidgetService.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\\WidgetService\\WidgetService.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "WidgetService.exe"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\\WidgetService\\WidgetService.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe\\WidgetService",
+        "is_pwa": false
+      },
+      "pids": [
+        24372
+      ],
+      "primary_pid": 24372,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "WMI Performance Reverse Adapter",
+      "process_name": "WmiApSrv.exe",
+      "path": "C:\\Windows\\System32\\wbem\\WmiApSrv.exe",
+      "exe_path": "C:\\Windows\\System32\\wbem\\WmiApSrv.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "WMI Performance Reverse Adapter"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\wbem\\WmiApSrv.exe",
+        "parent_dir": "C:\\Windows\\System32\\wbem",
+        "is_pwa": false
+      },
+      "pids": [
+        24688
+      ],
+      "primary_pid": 24688,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "SEGameTool",
+      "process_name": "SEGameTool.exe",
+      "path": "C:\\ProgramData\\Lenovo\\Vantage\\Addins\\SmartColorAddin\\1.1.4.32\\x64\\SEGameTool.exe",
+      "exe_path": "C:\\ProgramData\\Lenovo\\Vantage\\Addins\\SmartColorAddin\\1.1.4.32\\x64\\SEGameTool.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "ProgramData",
+          "SEGameTool"
+        ],
+        "sector_path": [
+          "C:\\ProgramData"
+        ],
+        "full_address": "C:\\ProgramData\\Lenovo\\Vantage\\Addins\\SmartColorAddin\\1.1.4.32\\x64\\SEGameTool.exe",
+        "parent_dir": "C:\\ProgramData\\Lenovo\\Vantage\\Addins\\SmartColorAddin\\1.1.4.32\\x64",
+        "is_pwa": false
+      },
+      "pids": [
+        24860
+      ],
+      "primary_pid": 24860,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Quick Share",
+      "process_name": "nearby_share.exe",
+      "path": "C:\\Program Files\\Google\\NearbyShare\\nearby_share.exe",
+      "exe_path": "C:\\Program Files\\Google\\NearbyShare\\nearby_share.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Google",
+          "Quick Share"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Google\\NearbyShare\\nearby_share.exe",
+        "parent_dir": "C:\\Program Files\\Google\\NearbyShare",
+        "is_pwa": false
+      },
+      "pids": [
+        24964
+      ],
+      "primary_pid": 24964,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud Helper",
+      "process_name": "Creative Cloud Helper.exe",
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\Core\\Creative Cloud Helper.exe",
+      "exe_path": "C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\Core\\Creative Cloud Helper.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Common Files",
+          "Creative Cloud Helper"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\Core\\Creative Cloud Helper.exe",
+        "parent_dir": "C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\Core",
+        "is_pwa": false
+      },
+      "pids": [
+        25052
+      ],
+      "primary_pid": 25052,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "LenovoVantage-(SmartInteractAddin)",
+      "process_name": "LenovoVantage-(SmartInteractAddin).exe",
+      "path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(SmartInteractAddin).exe",
+      "exe_path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(SmartInteractAddin).exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Lenovo",
+          "LenovoVantage-(SmartInteractAddin)"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(SmartInteractAddin).exe",
+        "parent_dir": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9",
+        "is_pwa": false
+      },
+      "pids": [
+        25228
+      ],
+      "primary_pid": 25228,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft\\MicrosoftStartFeedProvider",
+      "process_name": "MicrosoftStartFeedProvider.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Microsoft.StartExperiencesApp_1.398.2.0_x64__8wekyb3d8bbwe\\MicrosoftStartFeedProvider\\MicrosoftStartFeedProvider.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Microsoft.StartExperiencesApp_1.398.2.0_x64__8wekyb3d8bbwe\\MicrosoftStartFeedProvider\\MicrosoftStartFeedProvider.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "Microsoft\\MicrosoftStartFeedProvider"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Microsoft.StartExperiencesApp_1.398.2.0_x64__8wekyb3d8bbwe\\MicrosoftStartFeedProvider\\MicrosoftStartFeedProvider.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Microsoft.StartExperiencesApp_1.398.2.0_x64__8wekyb3d8bbwe\\MicrosoftStartFeedProvider",
+        "is_pwa": false
+      },
+      "pids": [
+        25612
+      ],
+      "primary_pid": 25612,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Desktop Window Manager",
+      "process_name": "dwm.exe",
+      "path": "C:\\Windows\\System32\\dwm.exe",
+      "exe_path": "C:\\Windows\\System32\\dwm.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Desktop Window Manager"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\dwm.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        25828
+      ],
+      "primary_pid": 25828,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "crashpad_handler",
+      "process_name": "crashpad_handler.exe",
+      "path": "C:\\Program Files\\Google\\NearbyShare\\crashpad_handler.exe",
+      "exe_path": "C:\\Program Files\\Google\\NearbyShare\\crashpad_handler.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Google",
+          "crashpad_handler"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Google\\NearbyShare\\crashpad_handler.exe",
+        "parent_dir": "C:\\Program Files\\Google\\NearbyShare",
+        "is_pwa": false
+      },
+      "pids": [
+        26792
+      ],
+      "primary_pid": 26792,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud Interprocess Service",
+      "process_name": "AdobeIPCBroker.exe",
+      "path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\IPCBox\\AdobeIPCBroker.exe",
+      "exe_path": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\IPCBox\\AdobeIPCBroker.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Common Files",
+          "Creative Cloud Interprocess Service"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\IPCBox\\AdobeIPCBroker.exe",
+        "parent_dir": "C:\\Program Files (x86)\\Common Files\\Adobe\\Adobe Desktop Common\\IPCBox",
+        "is_pwa": false
+      },
+      "pids": [
+        27612
+      ],
+      "primary_pid": 27612,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "LenovoVantage-(GenericMessagingAddin)",
+      "process_name": "LenovoVantage-(GenericMessagingAddin).exe",
+      "path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(GenericMessagingAddin).exe",
+      "exe_path": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(GenericMessagingAddin).exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files (x86)",
+          "Lenovo",
+          "LenovoVantage-(GenericMessagingAddin)"
+        ],
+        "sector_path": [
+          "C:\\Program Files (x86)"
+        ],
+        "full_address": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9\\LenovoVantage-(GenericMessagingAddin).exe",
+        "parent_dir": "C:\\Program Files (x86)\\Lenovo\\VantageService\\5.1.2609.9",
+        "is_pwa": false
+      },
+      "pids": [
+        28080
+      ],
+      "primary_pid": 28080,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Settings",
+      "process_name": "SystemSettings.exe",
+      "path": "C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe",
+      "exe_path": "C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "Settings"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe",
+        "parent_dir": "C:\\Windows\\ImmersiveControlPanel",
+        "is_pwa": false
+      },
+      "pids": [
+        29656
+      ],
+      "primary_pid": 29656,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "crashhelper",
+      "process_name": "crashhelper.exe",
+      "path": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\crashhelper.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\crashhelper.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "crashhelper"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root\\crashhelper.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\Mozilla.Firefox_161.0.0.0_x64__n80bbvh6b1yt2\\VFS\\ProgramFiles\\Firefox Package Root",
+        "is_pwa": false
+      },
+      "pids": [
+        29884
+      ],
+      "primary_pid": 29884,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Application Frame Host",
+      "process_name": "ApplicationFrameHost.exe",
+      "path": "C:\\Windows\\System32\\ApplicationFrameHost.exe",
+      "exe_path": "C:\\Windows\\System32\\ApplicationFrameHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Application Frame Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\ApplicationFrameHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        30000
+      ],
+      "primary_pid": 30000,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Node.js JavaScript Runtime",
+      "process_name": "node.exe",
+      "path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\libs\\node.exe",
+      "exe_path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\libs\\node.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Adobe",
+          "Node.js JavaScript Runtime"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\libs\\node.exe",
+        "parent_dir": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\libs",
+        "is_pwa": false
+      },
+      "pids": [
+        30804
+      ],
+      "primary_pid": 30804,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Microsoft Defender SmartScreen",
+      "process_name": "smartscreen.exe",
+      "path": "C:\\Windows\\System32\\smartscreen.exe",
+      "exe_path": "C:\\Windows\\System32\\smartscreen.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Microsoft Defender SmartScreen"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\smartscreen.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        31760
+      ],
+      "primary_pid": 31760,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "McAfee WebAdvisor(user level process)",
+      "process_name": "uihost.exe",
+      "path": "C:\\Program Files\\McAfee\\WebAdvisor\\uihost.exe",
+      "exe_path": "C:\\Program Files\\McAfee\\WebAdvisor\\uihost.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "McAfee",
+          "McAfee WebAdvisor(user level process)"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\McAfee\\WebAdvisor\\uihost.exe",
+        "parent_dir": "C:\\Program Files\\McAfee\\WebAdvisor",
+        "is_pwa": false
+      },
+      "pids": [
+        31884
+      ],
+      "primary_pid": 31884,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Host Process for Windows Tasks",
+      "process_name": "taskhostw.exe",
+      "path": "C:\\Windows\\System32\\taskhostw.exe",
+      "exe_path": "C:\\Windows\\System32\\taskhostw.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Host Process for Windows Tasks"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\taskhostw.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        32120
+      ],
+      "primary_pid": 32120,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud",
+      "process_name": "Creative Cloud.exe",
+      "path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud.exe",
+      "exe_path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Adobe",
+          "Creative Cloud"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC\\Creative Cloud.exe",
+        "parent_dir": "C:\\Program Files\\Adobe\\Adobe Creative Cloud\\ACC",
+        "is_pwa": false
+      },
+      "pids": [
+        32208
+      ],
+      "primary_pid": 32208,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Background Task Host",
+      "process_name": "backgroundTaskHost.exe",
+      "path": "C:\\Windows\\System32\\backgroundTaskHost.exe",
+      "exe_path": "C:\\Windows\\System32\\backgroundTaskHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Background Task Host"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\backgroundTaskHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        32408
+      ],
+      "primary_pid": 32408,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "pyrefly",
+      "process_name": "pyrefly.exe",
+      "path": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\meta.pyrefly-1.5.0-win32-x64\\bin\\pyrefly.exe",
+      "exe_path": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\meta.pyrefly-1.5.0-win32-x64\\bin\\pyrefly.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          ".antigravity-ide",
+          "pyrefly"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          ".antigravity-ide"
+        ],
+        "full_address": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\meta.pyrefly-1.5.0-win32-x64\\bin\\pyrefly.exe",
+        "parent_dir": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\meta.pyrefly-1.5.0-win32-x64\\bin",
+        "is_pwa": false
+      },
+      "pids": [
+        32844
+      ],
+      "primary_pid": 32844,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Nahimic",
+      "process_name": "NahimicAPO4Volume.exe",
+      "path": "C:\\Windows\\System32\\NahimicAPO4Volume.exe",
+      "exe_path": "C:\\Windows\\System32\\NahimicAPO4Volume.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Nahimic"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\NahimicAPO4Volume.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        33708
+      ],
+      "primary_pid": 33708,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "CTF Loader",
+      "process_name": "ctfmon.exe",
+      "path": "C:\\Windows\\System32\\ctfmon.exe",
+      "exe_path": "C:\\Windows\\System32\\ctfmon.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "CTF Loader"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\ctfmon.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        33780
+      ],
+      "primary_pid": 33780,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "WhatsApp.Root",
+      "process_name": "WhatsApp.Root.exe",
+      "path": "C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2645.101.0_x64__cv1g1gvanyjgm\\WhatsApp.Root.exe",
+      "exe_path": "C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2645.101.0_x64__cv1g1gvanyjgm\\WhatsApp.Root.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "WindowsApps",
+          "WhatsApp.Root"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2645.101.0_x64__cv1g1gvanyjgm\\WhatsApp.Root.exe",
+        "parent_dir": "C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2645.101.0_x64__cv1g1gvanyjgm",
+        "is_pwa": false
+      },
+      "pids": [
+        34112
+      ],
+      "primary_pid": 34112,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Creative Cloud Content Manager",
+      "process_name": "CCXProcess.exe",
+      "path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\CCXProcess.exe",
+      "exe_path": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\CCXProcess.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Adobe",
+          "Creative Cloud Content Manager"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience\\CCXProcess.exe",
+        "parent_dir": "C:\\Program Files\\Adobe\\Adobe Creative Cloud Experience",
+        "is_pwa": false
+      },
+      "pids": [
+        34300
+      ],
+      "primary_pid": 34300,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "COM Surrogate",
+      "process_name": "dllhost.exe",
+      "path": "C:\\Windows\\System32\\dllhost.exe",
+      "exe_path": "C:\\Windows\\System32\\dllhost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "COM Surrogate"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\dllhost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        35864
+      ],
+      "primary_pid": 35864,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Adobe Notification Client",
+      "process_name": "AdobeNotificationClient.exe",
+      "path": "C:\\Program Files\\Common Files\\Adobe\\Adobe OS Extension\\AdobeNotificationClient.exe",
+      "exe_path": "C:\\Program Files\\Common Files\\Adobe\\Adobe OS Extension\\AdobeNotificationClient.exe",
+      "spatial": {
+        "ring": 2,
+        "zone": "Drive Space",
+        "location_keys": [
+          "Program Files",
+          "Common Files",
+          "Adobe Notification Client"
+        ],
+        "sector_path": [
+          "C:\\Program Files"
+        ],
+        "full_address": "C:\\Program Files\\Common Files\\Adobe\\Adobe OS Extension\\AdobeNotificationClient.exe",
+        "parent_dir": "C:\\Program Files\\Common Files\\Adobe\\Adobe OS Extension",
+        "is_pwa": false
+      },
+      "pids": [
+        36180
+      ],
+      "primary_pid": 36180,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "ShellHost",
+      "process_name": "ShellHost.exe",
+      "path": "C:\\Windows\\System32\\ShellHost.exe",
+      "exe_path": "C:\\Windows\\System32\\ShellHost.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "ShellHost"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\ShellHost.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        36404
+      ],
+      "primary_pid": 36404,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Audio Device Graph Isolation",
+      "process_name": "audiodg.exe",
+      "path": "C:\\Windows\\System32\\audiodg.exe",
+      "exe_path": "C:\\Windows\\System32\\audiodg.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Audio Device Graph Isolation"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\audiodg.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        36416
+      ],
+      "primary_pid": 36416,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "pet",
+      "process_name": "pet.exe",
+      "path": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\ms-python.python-2026.10.0-win32-x64\\python-env-tools\\bin\\pet.exe",
+      "exe_path": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\ms-python.python-2026.10.0-win32-x64\\python-env-tools\\bin\\pet.exe",
+      "spatial": {
+        "ring": 4,
+        "zone": "User Subdirectory",
+        "location_keys": [
+          "Users",
+          "dhanu",
+          ".antigravity-ide",
+          "pet"
+        ],
+        "sector_path": [
+          "Users",
+          "dhanu",
+          ".antigravity-ide"
+        ],
+        "full_address": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\ms-python.python-2026.10.0-win32-x64\\python-env-tools\\bin\\pet.exe",
+        "parent_dir": "C:\\Users\\dhanu\\.antigravity-ide\\extensions\\ms-python.python-2026.10.0-win32-x64\\python-env-tools\\bin",
+        "is_pwa": false
+      },
+      "pids": [
+        37472
+      ],
+      "primary_pid": 37472,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    },
+    {
+      "app_name": "Windows Command Processor",
+      "process_name": "cmd.exe",
+      "path": "C:\\Windows\\System32\\cmd.exe",
+      "exe_path": "C:\\Windows\\System32\\cmd.exe",
+      "spatial": {
+        "ring": 1,
+        "zone": "Windows Core",
+        "location_keys": [
+          "Windows",
+          "System32",
+          "Windows Command Processor"
+        ],
+        "sector_path": [
+          "Windows"
+        ],
+        "full_address": "C:\\Windows\\System32\\cmd.exe",
+        "parent_dir": "C:\\Windows\\System32",
+        "is_pwa": false
+      },
+      "pids": [
+        37860
+      ],
+      "primary_pid": 37860,
+      "is_running": true,
+      "microphone": {
+        "active": false,
+        "last_start": null,
+        "wasapi_session": false
+      },
+      "webcam": {
+        "active": false,
+        "last_start": null
+      },
+      "file_reach": {
+        "folders_touched": [],
+        "recent_files": [],
+        "has_access": false
+      }
+    }
+  ]
+}
