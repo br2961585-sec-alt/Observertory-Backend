@@ -73,10 +73,32 @@ const PSEUDO_OS_KEYS = new Set([
   "system",
   "registry",
   "memcompression",
+  "memory compression",
   "secure system",
   "system idle process",
   "idle",
   "gameinput",
+]);
+
+const PROTECTED_CORE_OS_EXES = new Set([
+  "svchost.exe",
+  "lsass.exe",
+  "csrss.exe",
+  "services.exe",
+  "wininit.exe",
+  "smss.exe",
+  "dwm.exe",
+  "fontdrvhost.exe",
+  "winlogon.exe",
+  "audiodg.exe",
+  "conhost.exe",
+  "sihost.exe",
+  "ctfmon.exe",
+  "taskhostw.exe",
+  "spoolsv.exe",
+  "dashost.exe",
+  "searchindexer.exe",
+  "aggregatorhost.exe",
 ]);
 
 const WINDOWS_PATH_RE = /^[a-z]:\\windows(?:\\|$)/i;
@@ -280,7 +302,7 @@ class AssemblyEngine {
       .map(lower);
 
     if (raw === 1) return 1;
-    if (names.some((name) => PSEUDO_OS_KEYS.has(name))) return 1;
+    if (names.some((name) => PSEUDO_OS_KEYS.has(name) || PROTECTED_CORE_OS_EXES.has(name))) return 1;
     if (WINDOWS_PATH_RE.test(pathLower)) return 1;
     if (sp.is_pwa) return 4;
 
@@ -320,9 +342,12 @@ class AssemblyEngine {
 
     const drivePath = path[0];
     if (drivePath) {
-      const parts = String(drivePath)
-        .split(/[\\/]/)
-        .filter(Boolean);
+      const raw = String(drivePath).trim();
+      // Bare executable names (no path separator) from protected services share one sector
+      if (!/[\\/]/.test(raw) && /\.exe$/i.test(raw)) {
+        return "System Services";
+      }
+      const parts = raw.split(/[\\/]/).filter(Boolean);
       const leaf = parts[parts.length - 1];
       if (leaf) return leaf;
     }
@@ -335,22 +360,49 @@ class AssemblyEngine {
     const path = sp.sector_path || [];
     const name = this.sectorNameFor(app, ring);
 
-    if (ring === 2 && path[0]) return `2:${lower(path[0])}`;
+    if (ring === 2 && path[0]) {
+      const raw = String(path[0]).trim();
+      if (!/[\\/]/.test(raw) && /\.exe$/i.test(raw)) {
+        return "2:system services";
+      }
+      return `2:${lower(raw)}`;
+    }
     return `${ring}:${lower(name)}`;
+  }
+
+  /** Resolve relative icon base directory matching collectorUrl (e.g. '../collector.json' -> '../'). */
+  _iconBaseUrl() {
+    const raw = String(this.collectorUrl || "");
+    const clean = raw.split("?")[0].split("#")[0];
+    const slash = clean.lastIndexOf("/");
+    return slash >= 0 ? clean.slice(0, slash + 1) : "";
+  }
+
+  _iconUrlFor(app, ring) {
+    if (ring <= 1 || !app || !app.icon) return null;
+    const raw = String(app.icon).trim();
+    if (!raw) return null;
+    if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
+    return `${this._iconBaseUrl()}${raw}`;
   }
 
   /** Largest node radius in a bucket, used to keep every dot inside its band. */
   maxNodeRadius(app) {
     if (!app) return 6;
     if ((app.microphone && app.microphone.active) || (app.webcam && app.webcam.active)) return 14;
+    if (app.location && app.location.active) return 13;
     if (app.file_reach && app.file_reach.has_access) return 10.5;
+    const ring = this.effectiveRing(app);
+    if (ring > 1 && app.icon) return 8.5;
     return 6;
   }
 
   _nodeState(app, ring) {
     const mic = Boolean(app && app.microphone && app.microphone.active);
     const cam = Boolean(app && app.webcam && app.webcam.active);
+    const loc = Boolean(app && app.location && app.location.active);
     const file = Boolean(app && app.file_reach && app.file_reach.has_access);
+    const hasIcon = ring > 1 && Boolean(app && app.icon);
 
     if (mic || cam) {
       return {
@@ -358,8 +410,20 @@ class AssemblyEngine {
         fill: "#ff0055",
         stroke: "#ffd9e5",
         pulse: true,
+        pulseSpeed: "fast",
         isLit: true,
         level: "alarm",
+      };
+    }
+    if (loc) {
+      return {
+        radius: 13,
+        fill: "#dc2626",
+        stroke: "#fecaca",
+        pulse: true,
+        pulseSpeed: "slow",
+        isLit: true,
+        level: "location",
       };
     }
     if (file) {
@@ -368,6 +432,7 @@ class AssemblyEngine {
         fill: "#a855f7",
         stroke: "#e9d5ff",
         pulse: false,
+        pulseSpeed: null,
         isLit: true,
         level: "file",
       };
@@ -382,10 +447,11 @@ class AssemblyEngine {
     const palette = palettes[ring] || palettes[2];
 
     return {
-      radius: 6,
-      fill: palette.fill,
+      radius: hasIcon ? 8.5 : 6,
+      fill: hasIcon ? "#0f172a" : palette.fill,
       stroke: palette.stroke,
       pulse: false,
+      pulseSpeed: null,
       isLit: false,
       level: "dull",
     };
@@ -457,22 +523,33 @@ class AssemblyEngine {
     let r3 = sqrtR(area[1] + area[2] + area[3]);
     const r4 = R;
 
-    // Keep each populated track wide enough for its largest node.
+    // Keep each populated track wide enough for its largest node; collapse empty rings to 2px.
     const minCore = Math.min(64, R * 0.22);
+    const ringMinWidth = (ring, floorPx) =>
+      counts[ring] > 0
+        ? Math.max(floorPx, 2 * Math.max(...buckets[ring].map((a) => this.maxNodeRadius(a)), 6) + 6)
+        : 2;
     const minThickness = {
       1: minCore,
-      2: Math.max(18, counts[2] > 0 ? 2 * Math.max(...buckets[2].map((a) => this.maxNodeRadius(a)), 6) + 6 : 2),
-      3: Math.max(16, counts[3] > 0 ? 2 * Math.max(...buckets[3].map((a) => this.maxNodeRadius(a)), 6) + 6 : 2),
-      4: Math.max(20, counts[4] > 0 ? 2 * Math.max(...buckets[4].map((a) => this.maxNodeRadius(a)), 6) + 6 : 2),
+      2: ringMinWidth(2, 22),
+      3: ringMinWidth(3, 18),
+      4: ringMinWidth(4, 24),
     };
+    const minSum = minThickness[1] + minThickness[2] + minThickness[3] + minThickness[4];
+    if (minSum > R * 0.92) {
+      const scale = (R * 0.92) / minSum;
+      for (const ring of [1, 2, 3, 4]) {
+        minThickness[ring] = Math.max(counts[ring] > 0 ? 8 : 2, minThickness[ring] * scale);
+      }
+    }
 
     r1 = Math.max(r1, minThickness[1]);
     r2 = Math.max(r2, r1 + minThickness[2]);
     r3 = Math.max(r3, r2 + minThickness[3]);
-    r3 = Math.min(r3, r4 - Math.min(minThickness[4], R * 0.24));
-    r2 = Math.min(r2, r3 - Math.min(minThickness[3], Math.max(2, r3 * 0.12)));
-    r1 = Math.min(r1, r2 - Math.min(minThickness[2], Math.max(2, r2 * 0.18)));
-    r1 = Math.max(r1, Math.min(40, R * 0.14));
+    r3 = Math.min(r3, r4 - minThickness[4]);
+    r2 = Math.min(r2, r3 - minThickness[3]);
+    r1 = Math.min(r1, r2 - minThickness[2]);
+    r1 = Math.max(r1, Math.min(36, R * 0.14));
 
     const ringDefs = [1, 2, 3, 4].map((ring) => ({
       ring,
@@ -868,7 +945,11 @@ class AssemblyEngine {
 
       const micActive = Boolean(app.microphone && app.microphone.active);
       const camActive = Boolean(app.webcam && app.webcam.active);
+      const locActive = Boolean(app.location && app.location.active);
       const fileReach = Boolean(app.file_reach && app.file_reach.has_access);
+      const iconRel = ring > 1 && app.icon ? String(app.icon) : null;
+      const iconUrl = this._iconUrlFor(app, ring);
+      const hasIcon = ring > 1 && Boolean(iconUrl);
 
       const existing = this.nodeMap.get(id);
       if (existing) {
@@ -879,16 +960,25 @@ class AssemblyEngine {
         const visualChanged =
           existing.radius !== state.radius ||
           existing.color !== state.fill ||
-          existing.strokeColor !== state.stroke;
+          existing.strokeColor !== state.stroke ||
+          existing.level !== state.level ||
+          existing.iconUrl !== iconUrl;
 
         existing.pid = pid;
         existing.pids = app.pids || [];
         existing.app_name = app.app_name || app.process_name;
         existing.process_name = app.process_name;
         existing.path = app.path || app.exe_path || "";
+        existing.packageFamilyName = app.package_family_name || "";
+        existing.perAppPermissionsSupported = Boolean(app.per_app_permissions_supported);
+        existing.integrityLevel = app.integrity_level || "Unknown";
+        existing.icon = iconRel;
+        existing.iconUrl = iconUrl;
+        existing.hasIcon = hasIcon;
         existing.spatial = app.spatial;
         existing.microphone = app.microphone;
         existing.webcam = app.webcam;
+        existing.location = app.location || null;
         existing.file_reach = app.file_reach;
         existing.ring = ring;
         existing.sectorKey = item.sectorKey;
@@ -903,12 +993,14 @@ class AssemblyEngine {
         existing.color = state.fill;
         existing.strokeColor = state.stroke;
         existing.pulse = state.pulse;
+        existing.pulseSpeed = state.pulseSpeed || null;
         existing.isOS = ring === 1;
         existing.isLit = state.isLit;
         existing.isDull = state.level === "dull";
         existing.level = state.level;
         existing.micActive = micActive;
         existing.camActive = camActive;
+        existing.locationActive = locActive;
         existing.fileReach = fileReach;
         existing._moved = moved || ringChanged || visualChanged;
         existing._isNew = false;
@@ -939,20 +1031,29 @@ class AssemblyEngine {
           app_name: app.app_name || app.process_name,
           process_name: app.process_name,
           path: app.path || app.exe_path || "",
+          packageFamilyName: app.package_family_name || "",
+          perAppPermissionsSupported: Boolean(app.per_app_permissions_supported),
+          integrityLevel: app.integrity_level || "Unknown",
+          icon: iconRel,
+          iconUrl,
+          hasIcon,
           spatial: app.spatial,
           microphone: app.microphone,
           webcam: app.webcam,
+          location: app.location || null,
           file_reach: app.file_reach,
           radius: state.radius,
           color: state.fill,
           strokeColor: state.stroke,
           pulse: state.pulse,
+          pulseSpeed: state.pulseSpeed || null,
           isOS: ring === 1,
           isLit: state.isLit,
           isDull: state.level === "dull",
           level: state.level,
           micActive,
           camActive,
+          locationActive: locActive,
           fileReach,
           _moved: true,
           _isNew: true,
