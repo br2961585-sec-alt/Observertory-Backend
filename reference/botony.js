@@ -61,9 +61,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let hoveredNodeId = null;
   let focusedNodeId = null;
+  let expandedNodeId = null;
   let hoveredSectorKey = null;
   let lastPointer = { x: 0, y: 0 };
   let tooltipSource = null;
+  let lastTooltipRenderKey = "";
+  let controlCaps = { control_enabled: false, token: null };
+  let actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
   let connectionState = "connecting";
   let lastStatusKey = "";
   let lastSummary = "";
@@ -104,6 +108,19 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ---------------------------------------------------------------------- */
 
   const gRoot = svg.append("g").attr("class", "botony-root");
+  // Single reusable circular clipPath (objectBoundingBox) for Ring 2-4 app icons
+  let defs = svg.select("defs");
+  if (defs.empty()) defs = svg.append("defs");
+  if (defs.select("#node-icon-clip").empty()) {
+    defs
+      .append("clipPath")
+      .attr("id", "node-icon-clip")
+      .attr("clipPathUnits", "objectBoundingBox")
+      .append("circle")
+      .attr("cx", 0.5)
+      .attr("cy", 0.5)
+      .attr("r", 0.5);
+  }
   const gTracks = gRoot.append("g").attr("class", "layer-tracks").attr("aria-hidden", "true");
   const gSectors = gRoot.append("g").attr("class", "layer-sectors").attr("aria-hidden", "true");
   const gSpokes = gRoot.append("g").attr("class", "layer-spokes").attr("aria-hidden", "true");
@@ -196,15 +213,34 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
-        // Keep every outer dot inside its own annular track as well.
+        // Keep every outer dot inside its own annular track and sector wedge.
         const minR = def.r0 + d.radius + 1;
         const maxR = Math.max(def.r1 - d.radius - 1, minR);
-        const contained = Math.min(maxR, Math.max(minR, dist));
-        if (Math.abs(contained - dist) > 0.01) {
-          d.x = centerX + ux * contained;
-          d.y = centerY + uy * contained;
-          d.vx *= 0.5;
-          d.vy *= 0.5;
+        const containedR = Math.min(maxR, Math.max(minR, dist));
+        let angle = Math.atan2(dx, -dy);
+        if (angle < 0) angle += TAU;
+
+        const sector = d.sectorKey ? findSector(d.sectorKey) : null;
+        let clampedAngle = false;
+        if (sector && sector.span < TAU - 0.02) {
+          const padA = Math.min(
+            Math.max((d.radius + 1.5) / Math.max(containedR, 1), 0.01),
+            sector.span * 0.3,
+          );
+          const mid = (sector.startAngle + sector.endAngle) / 2;
+          const halfSpan = Math.max((sector.endAngle - sector.startAngle - 2 * padA) / 2, 0.002);
+          const delta = ((angle - mid + Math.PI * 3) % TAU) - Math.PI;
+          if (Math.abs(delta) > halfSpan) {
+            angle = mid + Math.sign(delta) * halfSpan;
+            clampedAngle = true;
+          }
+        }
+
+        if (Math.abs(containedR - dist) > 0.01 || clampedAngle) {
+          d.x = centerX + containedR * Math.sin(angle);
+          d.y = centerY - containedR * Math.cos(angle);
+          d.vx *= 0.45;
+          d.vy *= 0.45;
         }
       })
       .attr("transform", (d) => `translate(${d.x}, ${d.y})`);
@@ -234,10 +270,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderTracks(animate = false) {
     if (!currentGeometry) return;
 
-    const tracks = currentGeometry.rings.map((ring) => ({
-      ...ring,
-      vacant: !ring.occupied,
-    }));
+    const tracks = currentGeometry.rings
+      .filter((ring) => ring.occupied || ring.r1 - ring.r0 >= 6)
+      .map((ring) => ({
+        ...ring,
+        vacant: !ring.occupied,
+      }));
 
     const selection = gTracks.selectAll("circle.ring-track").data(tracks, (d) => d.ring);
     const enter = selection
@@ -350,6 +388,13 @@ document.addEventListener("DOMContentLoaded", () => {
     selection.exit().remove();
   }
 
+  const spokeShapes = new WeakMap();
+  const spokeShapeOf = (sector) => ({
+    startAngle: sector.startAngle,
+    innerRadius: sector.innerRadius,
+    outerRadius: sector.outerRadius,
+  });
+
   function renderSpokes(animate = false) {
     if (!currentGeometry) return;
 
@@ -363,11 +408,18 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     const selection = gSpokes.selectAll("line.sector-spoke").data(spokes, (d) => d.key);
-    const enter = selection.enter().append("line").attr("class", "sector-spoke");
+    const enter = selection
+      .enter()
+      .append("line")
+      .attr("class", "sector-spoke")
+      .attr("x1", (d) => centerX + d.innerRadius * Math.sin(d.startAngle))
+      .attr("y1", (d) => centerY - d.innerRadius * Math.cos(d.startAngle))
+      .attr("x2", (d) => centerX + d.outerRadius * Math.sin(d.startAngle))
+      .attr("y2", (d) => centerY - d.outerRadius * Math.cos(d.startAngle));
 
     const merged = enter.merge(selection);
 
-    const apply = (target) =>
+    const applyImmediate = (target) =>
       target
         .attr("x1", (d) => centerX + d.innerRadius * Math.sin(d.startAngle))
         .attr("y1", (d) => centerY - d.innerRadius * Math.cos(d.startAngle))
@@ -375,9 +427,37 @@ document.addEventListener("DOMContentLoaded", () => {
         .attr("y2", (d) => centerY - d.outerRadius * Math.cos(d.startAngle));
 
     if (animate && !reduceMotion) {
-      merged.interrupt().transition().duration(300).ease(d3.easeCubicOut).call(apply);
+      merged.each(function (d) {
+        const line = d3.select(this);
+        const next = spokeShapeOf(d);
+        const prev = spokeShapes.get(this) || next;
+        const iAngle = d3.interpolateNumber(prev.startAngle, next.startAngle);
+        const iInner = d3.interpolateNumber(prev.innerRadius, next.innerRadius);
+        const iOuter = d3.interpolateNumber(prev.outerRadius, next.outerRadius);
+        line
+          .interrupt()
+          .transition()
+          .duration(300)
+          .ease(d3.easeCubicOut)
+          .tween("polar", () => (t) => {
+            const shape = {
+              startAngle: iAngle(t),
+              innerRadius: iInner(t),
+              outerRadius: iOuter(t),
+            };
+            spokeShapes.set(this, shape);
+            line
+              .attr("x1", centerX + shape.innerRadius * Math.sin(shape.startAngle))
+              .attr("y1", centerY - shape.innerRadius * Math.cos(shape.startAngle))
+              .attr("x2", centerX + shape.outerRadius * Math.sin(shape.startAngle))
+              .attr("y2", centerY - shape.outerRadius * Math.cos(shape.startAngle));
+          });
+      });
     } else {
-      apply(merged);
+      applyImmediate(merged);
+      merged.each(function (d) {
+        spokeShapes.set(this, spokeShapeOf(d));
+      });
     }
 
     selection.exit().remove();
@@ -394,8 +474,18 @@ document.addEventListener("DOMContentLoaded", () => {
       .append("g")
       .attr("class", (d) => "sector-annotation" + (d.label.outside ? " is-outside" : ""));
 
-    enter.append("line").attr("class", "sector-leader");
-    const text = enter.append("text").attr("class", "sector-label");
+    enter
+      .append("line")
+      .attr("class", "sector-leader")
+      .attr("x1", (d) => centerX + (d.outerRadius + 2) * Math.sin(d.midAngle))
+      .attr("y1", (d) => centerY - (d.outerRadius + 2) * Math.cos(d.midAngle))
+      .attr("x2", (d) => centerX + (d.outerRadius + 11) * Math.sin(d.midAngle))
+      .attr("y2", (d) => centerY - (d.outerRadius + 11) * Math.cos(d.midAngle));
+    const text = enter
+      .append("text")
+      .attr("class", "sector-label")
+      .attr("x", (d) => d.label.x)
+      .attr("y", (d) => d.label.y);
     text.append("tspan").attr("class", "sector-name");
     text.append("tspan").attr("class", "sector-count").attr("dx", "5");
 
@@ -408,18 +498,11 @@ document.addEventListener("DOMContentLoaded", () => {
         (d.focused ? " is-focused" : ""),
     );
 
-    merged.select("text.sector-label").attr("x", (d) => d.label.x).attr("y", (d) => d.label.y);
     merged.select("tspan.sector-name").text((d) => d.name);
     merged.select("tspan.sector-count").text((d) => String(d.appCount));
 
     const leaders = merged.select("line.sector-leader");
-    leaders.style("display", (d) => (d.label.outside ? null : "none"));
-    leaders
-      .attr("x1", (d) => centerX + (d.outerRadius + 2) * Math.sin(d.midAngle))
-      .attr("y1", (d) => centerY - (d.outerRadius + 2) * Math.cos(d.midAngle))
-      .attr("x2", (d) => centerX + (d.outerRadius + 11) * Math.sin(d.midAngle))
-      .attr("y2", (d) => centerY - (d.outerRadius + 11) * Math.cos(d.midAngle))
-      .attr("stroke", (d) => d.stroke);
+    leaders.style("display", (d) => (d.label.outside ? null : "none")).attr("stroke", (d) => d.stroke);
 
     if (animate && !reduceMotion) {
       merged
@@ -440,6 +523,13 @@ document.addEventListener("DOMContentLoaded", () => {
         .attr("y1", (d) => centerY - (d.outerRadius + 2) * Math.cos(d.midAngle))
         .attr("x2", (d) => centerX + (d.outerRadius + 11) * Math.sin(d.midAngle))
         .attr("y2", (d) => centerY - (d.outerRadius + 11) * Math.cos(d.midAngle));
+    } else {
+      merged.select("text.sector-label").attr("x", (d) => d.label.x).attr("y", (d) => d.label.y);
+      leaders
+        .attr("x1", (d) => centerX + (d.outerRadius + 2) * Math.sin(d.midAngle))
+        .attr("y1", (d) => centerY - (d.outerRadius + 2) * Math.cos(d.midAngle))
+        .attr("x2", (d) => centerX + (d.outerRadius + 11) * Math.sin(d.midAngle))
+        .attr("y2", (d) => centerY - (d.outerRadius + 11) * Math.cos(d.midAngle));
     }
 
     selection.exit().remove();
@@ -450,8 +540,17 @@ document.addEventListener("DOMContentLoaded", () => {
   /* ---------------------------------------------------------------------- */
 
   function nodeClass(node) {
-    const stateClass = node.level === "alarm" ? "beacon-node" : node.level === "file" ? "file-node" : "dull-node";
-    return `app-node ${stateClass}${node.isOS ? " os-node" : ""}`;
+    const stateClass =
+      node.level === "alarm"
+        ? "beacon-node"
+        : node.level === "location"
+          ? "location-node"
+          : node.level === "file"
+            ? "file-node"
+            : "dull-node";
+    const iconClass = node.ring > 1 && node.iconUrl ? " has-icon" : "";
+    const expandedClass = expandedNodeId && expandedNodeId === node.id ? " is-expanded" : "";
+    return `app-node ${stateClass}${node.isOS ? " os-node" : ""}${iconClass}${expandedClass}`;
   }
 
   function nodeAriaLabel(node) {
@@ -460,6 +559,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const access = [];
     if (node.micActive) access.push("microphone active");
     if (node.camActive) access.push("camera active");
+    if (node.locationActive) access.push("location active");
     if (node.fileReach) access.push("touching personal files");
     return [
       node.app_name,
@@ -522,14 +622,25 @@ document.addEventListener("DOMContentLoaded", () => {
         scheduleSync(false);
         refreshTooltip();
       })
-      .on("click", (event) => {
+      .on("click", (event, d) => {
         event.stopPropagation();
         const group = event.currentTarget;
-        if (document.activeElement === group) {
-          group.blur();
-        } else if (typeof group.focus === "function") {
-          group.focus({ preventScroll: true });
+        if (expandedNodeId === d.id) {
+          expandedNodeId = null;
+          focusedNodeId = null;
+          actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
+          if (document.activeElement === group) group.blur();
+        } else {
+          expandedNodeId = d.id;
+          focusedNodeId = d.id;
+          actionState = { nodeId: d.id, message: "", isError: false, confirmCap: null, busy: false };
+          if (typeof group.focus === "function") {
+            group.focus({ preventScroll: true });
+          }
         }
+        gNodes.selectAll("g.app-node").attr("class", nodeClass);
+        scheduleSync(true);
+        refreshTooltip();
       })
       .on("keydown", handleNodeKeydown);
 
@@ -547,6 +658,21 @@ document.addEventListener("DOMContentLoaded", () => {
       .attr("stroke", (d) => d.strokeColor)
       .attr("stroke-width", (d) => (d.isLit ? 2.2 : 1.1));
 
+    enter
+      .append("image")
+      .attr("class", "node-icon")
+      .attr("clip-path", "url(#node-icon-clip)")
+      .attr("preserveAspectRatio", "xMidYMid slice")
+      .style("pointer-events", "none")
+      .style("display", "none")
+      .on("error", function () {
+        const img = d3.select(this);
+        img.style("display", "none").attr("href", null);
+        if (this.parentNode) {
+          this.parentNode.classList.remove("has-icon");
+        }
+      });
+
     const merged = enter.merge(selection);
 
     merged
@@ -562,6 +688,25 @@ document.addEventListener("DOMContentLoaded", () => {
       .attr("fill", (d) => d.color)
       .attr("stroke", (d) => d.strokeColor)
       .attr("stroke-width", (d) => (d.isLit ? 2.2 : 1.1));
+
+    merged.select("image.node-icon").each(function (d) {
+      const img = d3.select(this);
+      const showIcon = d.ring > 1 && Boolean(d.iconUrl);
+      if (!showIcon) {
+        img.style("display", "none").attr("href", null);
+        return;
+      }
+      const rImg = Math.max(d.radius - (d.isLit ? 2.4 : 1.2), 4);
+      if (img.attr("href") !== d.iconUrl) {
+        img.attr("href", d.iconUrl);
+      }
+      img
+        .style("display", null)
+        .attr("x", -rImg)
+        .attr("y", -rImg)
+        .attr("width", rImg * 2)
+        .attr("height", rImg * 2);
+    });
 
     merged
       .select("circle.node-pulse-circle")
@@ -581,6 +726,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (focusedNodeId && !nodes.some((node) => node.id === focusedNodeId)) {
       focusedNodeId = null;
+    }
+    if (expandedNodeId && !nodes.some((node) => node.id === expandedNodeId)) {
+      expandedNodeId = null;
+      actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
     }
     if (hoveredNodeId && !nodes.some((node) => node.id === hoveredNodeId)) {
       hoveredNodeId = null;
@@ -640,7 +789,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!lastData || !currentGeometry) return;
 
     let key = null;
-    if (hoveredNodeId) {
+    if (expandedNodeId) {
+      const node = findNode(expandedNodeId);
+      if (node && node.ring > 1) key = node.sectorKey;
+    } else if (hoveredNodeId) {
       const node = findNode(hoveredNodeId);
       if (node && node.ring > 1) key = node.sectorKey;
     } else if (hoveredSectorKey) {
@@ -664,7 +816,10 @@ document.addEventListener("DOMContentLoaded", () => {
   /** Keep the dot under the pointer still while its sector swells around it. */
   function pinActiveNode() {
     const node =
-      (hoveredNodeId && findNode(hoveredNodeId)) || (focusedNodeId && findNode(focusedNodeId)) || null;
+      (expandedNodeId && findNode(expandedNodeId)) ||
+      (hoveredNodeId && findNode(hoveredNodeId)) ||
+      (focusedNodeId && findNode(focusedNodeId)) ||
+      null;
     if (!node) return;
     node.targetX = node.x;
     node.targetY = node.y;
@@ -741,7 +896,61 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("")}</span>`;
   }
 
-  function nodeTooltipHtml(node) {
+  function _permLabel(capData, activeNow, npFallback) {
+    if (activeNow) return { text: "LIVE", cls: "is-live" };
+    const perm = (capData && capData.permission && capData.permission !== "Unknown")
+      ? capData.permission
+      : (npFallback && npFallback !== "Unknown" ? npFallback : "Unknown");
+    if (perm === "Deny") return { text: "Denied", cls: "is-deny" };
+    if (perm === "Allow") return { text: "Allowed", cls: "is-allow" };
+    if (perm === "Prompt") return { text: "Prompt", cls: "is-prompt" };
+    return { text: "Unknown", cls: "is-unknown" };
+  }
+
+  function _capDisplayRow(capKey, label, capData, activeNow, npFallback, perAppSupported, isExpanded) {
+    const status = _permLabel(capData, activeNow, npFallback);
+    const rawPerm = (capData && capData.permission && capData.permission !== "Unknown")
+      ? capData.permission
+      : (npFallback && npFallback !== "Unknown" ? npFallback : "Allow");
+    const isDenied = rawPerm === "Deny";
+    const nextState = isDenied ? "Allow" : "Deny";
+    const btnLabel = isDenied ? "Enable" : "Disable";
+    const lastUsed = capData && capData.last_start ? ` · ${escapeHtml(capData.last_start)}` : "";
+
+    if (!isExpanded) {
+      return `
+        <div class="hud-perm-chip">
+          <span class="hud-perm-name">${label}</span>
+          <span class="hud-perm-pill ${status.cls}">${status.text}</span>
+        </div>
+      `;
+    }
+
+    const disabledAttr = !controlCaps.control_enabled || actionState.busy ? "disabled" : "";
+    const scopeTitle = perAppSupported
+      ? `Toggle ${label.toLowerCase()} for this app`
+      : `Toggle ${label.toLowerCase()} (Windows desktop NonPackaged scope)`;
+    return `
+      <div class="hud-ctrl-row">
+        <div class="hud-ctrl-meta">
+          <span class="hud-ctrl-label">${label}</span>
+          <span class="hud-perm-pill ${status.cls}">${status.text}</span>
+          <span class="hud-ctrl-sub">${lastUsed ? lastUsed.slice(3) : (perAppSupported ? "Per-app" : "Desktop scope")}</span>
+        </div>
+        <button
+          type="button"
+          class="hud-btn ${isDenied ? "is-enable" : "is-disable"}"
+          data-action="toggle-cap"
+          data-cap="${capKey}"
+          data-next="${nextState}"
+          title="${escapeHtml(scopeTitle)}"
+          ${disabledAttr}
+        >${btnLabel}</button>
+      </div>
+    `;
+  }
+
+  function nodeTooltipHtml(node, isExpanded = false) {
     const ring = RING_DEFS[node.ring] || RING_DEFS[2];
     const pids = Array.from(new Set((node.pids || []).filter(Boolean)));
     const primaryPid = node.pid || pids[0];
@@ -758,21 +967,102 @@ document.addEventListener("DOMContentLoaded", () => {
     const badges = [];
     if (node.micActive) badges.push(`<span class="hud-badge is-mic"><i></i>Microphone live</span>`);
     if (node.camActive) badges.push(`<span class="hud-badge is-cam"><i></i>Camera live</span>`);
+    if (node.locationActive) {
+      badges.push(`<span class="hud-badge is-location"><i></i>Location accessed now</span>`);
+    } else if (node.location && node.location.last_start) {
+      badges.push(`<span class="hud-badge is-location-hist"><i></i>Location accessed</span>`);
+    }
     if (node.fileReach) badges.push(`<span class="hud-badge is-file"><i></i>Touching personal files</span>`);
     if (!badges.length && node.ring === 1) badges.push(`<span class="hud-badge is-core"><i></i>OS core service</span>`);
 
-    const active = node.micActive || node.camActive;
+    const active = node.micActive || node.camActive || node.locationActive;
+    const loc = node.location || {};
+    const npPerms = (lastData && lastData.nonpackaged_permissions) || {};
+    const perApp = Boolean(node.perAppPermissionsSupported);
+
+    const hasLocMeta =
+      node.locationActive ||
+      Boolean(loc.last_start) ||
+      (loc.permission && loc.permission !== "Unknown");
+    const locSummaryParts = [];
+    if (node.locationActive) {
+      locSummaryParts.push("LIVE location query");
+    } else if (loc.last_start) {
+      locSummaryParts.push(`Last used ${loc.last_start}`);
+    }
+    if (loc.permission && loc.permission !== "Unknown") {
+      locSummaryParts.push(`Permission: ${loc.permission}`);
+    }
+    if (loc.source) {
+      locSummaryParts.push(loc.source);
+    }
+
+    const micRow = _capDisplayRow("microphone", "Microphone", node.microphone, node.micActive, npPerms.microphone, perApp, isExpanded);
+    const camRow = _capDisplayRow("webcam", "Camera", node.webcam, node.camActive, npPerms.webcam, perApp, isExpanded);
+    const locRow = _capDisplayRow("location", "Location", node.location, node.locationActive, npPerms.location, perApp, isExpanded);
+
+    const isProtectedCore = node.ring === 1 && node.integrityLevel === "System";
+    const hasStateMsg = actionState.nodeId === node.id && actionState.message;
+
+    const controlsHtml = isExpanded
+      ? `
+        <div class="hud-controls">
+          <div class="hud-ctrl-heading">
+            <span>App Permissions</span>
+            <span class="hud-scope-tag">${perApp ? "Store App (Per-App)" : "Desktop Win32"}</span>
+          </div>
+          ${camRow}
+          ${micRow}
+          ${locRow}
+          ${
+            actionState.nodeId === node.id && actionState.confirmCap
+              ? `<div class="hud-confirm-box">
+                   <p>${escapeHtml(actionState.message)}</p>
+                   <div class="hud-confirm-actions">
+                     <button type="button" class="hud-btn is-warn" data-action="confirm-nonpackaged" data-cap="${escapeHtml(actionState.confirmCap.cap)}" data-next="${escapeHtml(actionState.confirmCap.next)}">Apply Desktop-Wide</button>
+                     <button type="button" class="hud-btn is-ghost" data-action="open-settings" data-cap="${escapeHtml(actionState.confirmCap.cap)}">Win Settings</button>
+                   </div>
+                 </div>`
+              : hasStateMsg
+                ? `<div class="hud-feedback ${actionState.isError ? "is-err" : "is-ok"}">${escapeHtml(actionState.message)}</div>`
+                : ""
+          }
+          ${
+            !controlCaps.control_enabled
+              ? `<div class="hud-feedback is-muted">Launch via start_observatory.bat (acquired.py --serve) to enable controls.</div>`
+              : ""
+          }
+          <div class="hud-task-bar">
+            <button
+              type="button"
+              class="hud-btn-endtask"
+              data-action="terminate"
+              ${!controlCaps.control_enabled || isProtectedCore || actionState.busy || !pids.length ? "disabled" : ""}
+            >${isProtectedCore ? "Protected OS Core" : `End Task (${processCount} ${processCount === 1 ? "PID" : "PIDs"})`}</button>
+          </div>
+        </div>
+      `
+      : `
+        <div class="hud-perm-strip">
+          ${camRow}
+          ${micRow}
+          ${locRow}
+        </div>
+        <p class="hud-hint">Click node to expand controls &amp; End Task.</p>
+      `;
 
     return `
       <div class="hud-accent"></div>
       <div class="hud-body">
         <div class="hud-title-row">
+          ${node.iconUrl ? `<img class="hud-app-icon" src="${escapeHtml(node.iconUrl)}" alt="">` : ""}
           <span class="hud-title">${escapeHtml(node.app_name || node.process_name)}</span>
           ${active ? `<span class="hud-live">live</span>` : ""}
+          ${isExpanded ? `<button type="button" class="hud-close" data-action="close-expanded" aria-label="Close">×</button>` : ""}
         </div>
         <div class="hud-sub">${escapeHtml(node.process_name || "unknown process")}${
           processCount > 1 ? `<span class="hud-dim"> / </span>${processCount} processes` : ""
-        }</div>
+        }${node.integrityLevel && node.integrityLevel !== "Unknown" ? `<span class="hud-dim"> · </span>${escapeHtml(node.integrityLevel)}` : ""}</div>
         <div class="hud-location">
           ${ringMeter(node.ring)}
           <span class="hud-ring-name">${escapeHtml(ring.title)}</span>
@@ -787,9 +1077,18 @@ document.addEventListener("DOMContentLoaded", () => {
             <dt>Path</dt>
             <dd class="hud-path">${escapeHtml(node.path || "No executable path")}</dd>
           </div>
+          ${
+            hasLocMeta
+              ? `<div class="hud-row">
+                   <dt>Location</dt>
+                   <dd>${escapeHtml(locSummaryParts.join(" · "))}</dd>
+                 </div>`
+              : ""
+          }
         </dl>
+        ${controlsHtml}
         ${
-          keys.length
+          keys.length && !isExpanded
             ? `<div class="hud-keys">${keys
                 .map((key) => `<span class="key-pill">${escapeHtml(key)}</span>`)
                 .join("")}</div>`
@@ -832,9 +1131,14 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function showTooltip(html, ring, source, point) {
-    tooltip.innerHTML = html;
+  function showTooltip(html, ring, source, point, renderKey = "") {
+    const isExpanded = source && source.type === "node-expanded";
+    if (!renderKey || renderKey !== lastTooltipRenderKey || !tooltip.classList.contains("is-visible")) {
+      tooltip.innerHTML = html;
+      lastTooltipRenderKey = renderKey;
+    }
     tooltip.dataset.ring = String(ring);
+    tooltip.classList.toggle("is-expanded", Boolean(isExpanded));
     tooltip.classList.add("is-visible");
     tooltip.setAttribute("aria-hidden", "false");
     tooltipSource = source;
@@ -859,20 +1163,54 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function hideTooltip() {
-    tooltip.classList.remove("is-visible");
+    tooltip.classList.remove("is-visible", "is-expanded");
     tooltip.setAttribute("aria-hidden", "true");
     tooltipSource = null;
+    lastTooltipRenderKey = "";
+  }
+
+  function _nodeRenderKey(node, expanded) {
+    const npPerms = (lastData && lastData.nonpackaged_permissions) || {};
+    const m = node.microphone || {};
+    const c = node.webcam || {};
+    const l = node.location || {};
+    return [
+      node.id,
+      expanded ? "E" : "H",
+      (node.pids || []).join(","),
+      m.active, m.permission, npPerms.microphone,
+      c.active, c.permission, npPerms.webcam,
+      l.active, l.permission, l.last_start, npPerms.location,
+      node.fileReach,
+      controlCaps.control_enabled,
+      actionState.nodeId === node.id ? `${actionState.busy}:${actionState.message}:${Boolean(actionState.confirmCap)}` : "",
+    ].join("|");
   }
 
   function refreshTooltip() {
+    if (expandedNodeId) {
+      const node = findNode(expandedNodeId);
+      if (node) {
+        showTooltip(
+          nodeTooltipHtml(node, true),
+          node.ring,
+          { type: "node-expanded", id: node.id },
+          tooltipPointForNode(node),
+          _nodeRenderKey(node, true),
+        );
+        return;
+      }
+    }
+
     if (hoveredNodeId) {
       const node = findNode(hoveredNodeId);
       if (node) {
         showTooltip(
-          nodeTooltipHtml(node),
+          nodeTooltipHtml(node, false),
           node.ring,
           { type: "node-hover", id: node.id },
           lastPointer,
+          _nodeRenderKey(node, false),
         );
         return;
       }
@@ -882,10 +1220,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const node = findNode(focusedNodeId);
       if (node) {
         showTooltip(
-          nodeTooltipHtml(node),
+          nodeTooltipHtml(node, false),
           node.ring,
           { type: "node-focus", id: node.id },
           tooltipPointForNode(node),
+          _nodeRenderKey(node, false),
         );
         return;
       }
@@ -899,6 +1238,7 @@ document.addEventListener("DOMContentLoaded", () => {
           sector.ring,
           { type: "sector", key: sector.key },
           lastPointer,
+          `sector|${sector.key}|${sector.appCount}`,
         );
         return;
       }
@@ -916,6 +1256,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const userApps = counts[2] + counts[3] + counts[4];
     const micApps = nodes.filter((node) => node.micActive).map((node) => node.app_name);
     const camApps = nodes.filter((node) => node.camActive).map((node) => node.app_name);
+    const locApps = nodes.filter((node) => node.locationActive).map((node) => node.app_name);
     const live = connectionState === "live";
     const offline = connectionState === "offline";
 
@@ -932,20 +1273,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="status-stat"><b>${counts[1]}</b> core</span>
       `;
 
-      if (micApps.length || camApps.length) {
-        const label =
-          micApps.length && camApps.length
-            ? "mic + camera live"
-            : micApps.length
-              ? "microphone live"
-              : "camera live";
+      if (micApps.length || camApps.length || locApps.length) {
+        const parts = [];
+        if (micApps.length) parts.push("microphone");
+        if (camApps.length) parts.push("camera");
+        if (locApps.length) parts.push("location");
+        const label = `${parts.join(" + ")} live`;
         html += `<span class="status-alert"><span class="status-led" aria-hidden="true"></span>${label}</span>`;
       }
     } else if (offline) {
       html += `<span class="status-rule" aria-hidden="true"></span><span class="status-stat">collector.json unreachable</span>`;
     }
 
-    const statusKey = `${connectionState}|${nodes.length}|${counts[1]}|${counts[2]}|${counts[3]}|${counts[4]}|${micApps.length}|${camApps.length}`;
+    const statusKey = `${connectionState}|${nodes.length}|${counts[1]}|${counts[2]}|${counts[3]}|${counts[4]}|${micApps.length}|${camApps.length}|${locApps.length}`;
     if (statusKey !== lastStatusKey) {
       lastStatusKey = statusKey;
       statusPill.innerHTML = html;
@@ -959,11 +1299,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const micNames = micApps.slice(0, 3).join(", ");
     const camNames = camApps.slice(0, 3).join(", ");
+    const locNames = locApps.slice(0, 3).join(", ");
     const summary = [
       `${nodes.length} running applications.`,
       `${counts[1]} Windows core, ${counts[2]} drive space, ${counts[3]} user profiles, ${counts[4]} user subdirectories.`,
       micNames ? `Microphone active in ${micNames}.` : "",
       camNames ? `Camera active in ${camNames}.` : "",
+      locNames ? `Location active in ${locNames}.` : "",
       offline ? "Collector offline; showing the last scan." : "",
     ]
       .filter(Boolean)
@@ -1053,6 +1395,115 @@ document.addEventListener("DOMContentLoaded", () => {
   renderSpokes(false);
   renderAnnotations(false);
 
+  async function loadControlCapabilities() {
+    try {
+      const res = await fetch("/api/capabilities", { cache: "no-store" });
+      if (!res.ok) return;
+      const caps = await res.json();
+      if (caps && caps.control_enabled && caps.token) {
+        controlCaps = caps;
+        refreshTooltip();
+      }
+    } catch (_) {
+      // Static server mode without control API
+    }
+  }
+
+  async function postControlAction(endpoint, payload) {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Observatory-Token": controlCaps.token || "",
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({ ok: false, message: "Invalid server response." }));
+    return { status: res.status, data };
+  }
+
+  tooltip.addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-action]");
+    if (!btn) return;
+    event.stopPropagation();
+
+    const action = btn.dataset.action;
+    if (action === "close-expanded") {
+      expandedNodeId = null;
+      focusedNodeId = null;
+      actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
+      gNodes.selectAll("g.app-node").attr("class", nodeClass);
+      scheduleSync(false);
+      refreshTooltip();
+      return;
+    }
+
+    const node = expandedNodeId ? findNode(expandedNodeId) : null;
+    if (!node || actionState.busy) return;
+
+    if (action === "open-settings") {
+      await postControlAction("/api/open-settings", { capability: btn.dataset.cap });
+      return;
+    }
+
+    if (action === "terminate") {
+      actionState = { nodeId: node.id, message: "Ending process...", isError: false, confirmCap: null, busy: true };
+      refreshTooltip();
+      const { data } = await postControlAction("/api/terminate", {
+        pids: node.pids && node.pids.length ? node.pids : [node.pid],
+        include_children: true,
+      });
+      actionState = {
+        nodeId: node.id,
+        message: data.message || (data.ok ? "Process terminated." : "Failed to terminate."),
+        isError: !data.ok,
+        confirmCap: null,
+        busy: false,
+      };
+      refreshTooltip();
+      const fresh = await engine.fetchCollectorData();
+      if (fresh) engine.notifyListeners(fresh);
+      return;
+    }
+
+    if (action === "toggle-cap" || action === "confirm-nonpackaged") {
+      const cap = btn.dataset.cap;
+      const next = btn.dataset.next;
+      const confirmNp = action === "confirm-nonpackaged";
+      actionState = { nodeId: node.id, message: "Updating permission...", isError: false, confirmCap: null, busy: true };
+      refreshTooltip();
+      const { status, data } = await postControlAction("/api/permission", {
+        capability: cap,
+        state: next,
+        package_family_name: node.packageFamilyName || "",
+        confirm_nonpackaged: confirmNp,
+      });
+      if (status === 409 && data.requires_scope_confirm) {
+        actionState = {
+          nodeId: node.id,
+          message: data.message,
+          isError: false,
+          confirmCap: { cap, next },
+          busy: false,
+        };
+      } else {
+        actionState = {
+          nodeId: node.id,
+          message: data.message || (data.ok ? "Updated." : "Failed to update permission."),
+          isError: !data.ok,
+          confirmCap: null,
+          busy: false,
+        };
+        if (data.ok) {
+          const fresh = await engine.fetchCollectorData();
+          if (fresh) engine.notifyListeners(fresh);
+        }
+      }
+      refreshTooltip();
+    }
+  });
+
+  loadControlCapabilities();
   engine.startPolling();
 
   /* ---------------------------------------------------------------------- */
@@ -1096,17 +1547,25 @@ document.addEventListener("DOMContentLoaded", () => {
     if (active && active.closest && active.closest("g.app-node")) {
       active.blur();
     }
+    expandedNodeId = null;
+    focusedNodeId = null;
     hoveredSectorKey = null;
+    actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
+    gNodes.selectAll("g.app-node").attr("class", nodeClass);
+    scheduleSync(false);
     hideTooltip();
   });
 
   svg.on("click", (event) => {
     const target = event.target;
     if (target && target.closest && target.closest("g.app-node")) return;
+    expandedNodeId = null;
     focusedNodeId = null;
+    actionState = { nodeId: null, message: "", isError: false, confirmCap: null, busy: false };
     if (document.activeElement && document.activeElement.closest && document.activeElement.closest("g.app-node")) {
       document.activeElement.blur();
     }
+    gNodes.selectAll("g.app-node").attr("class", nodeClass);
     scheduleSync(false);
     refreshTooltip();
   });

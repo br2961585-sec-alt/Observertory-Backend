@@ -17,23 +17,19 @@ Watch the short video demo showing the target radar look, ring highlights, and i
 
 | File | Description |
 | :--- | :--- |
-| `botony.js` | D3.js (v7) rendering engine for the 4-tier radar canvas, nodes, tooltip triggers, and status pill. Contains full reference header comments. |
-| `index.html` | Self-contained HTML entry point with SVG glow filters and HUD container structure. |
-| `style.css` | Cyberpunk / dark-mode radar styling, SVG glowing filters, ring sector accents, and typography. |
+| `start_observatory.bat` | One-click launcher starting `../acquired.py 1.5 --serve --port 8765 --open-ui` with interactive End Task & permission controls. |
+| `botony.js` | D3.js (v7) rendering engine for the 4-tier radar canvas, Rings 2–4 app icons, hover permissions, and click-to-expand inspector controls. |
+| `index.html` | Self-contained HTML entry point loading `../assembly.js`, `d3.v7.min.js`, and `botony.js`. |
+| `style.css` | Dark-mode radar styling, SVG glow filters, slow-red location pulse, and expanded inspector card styles. |
 | `d3.v7.min.js` | Bundled D3 v7 library for offline local viewing without internet/CDN dependencies. |
-| `assembly.js` | Core assembly engine mapping application paths to ring sectors and computing deterministic geometry coordinates. |
+| `../assembly.js` | Root assembly engine mapping application paths to ring sectors and computing deterministic geometry coordinates. |
 
 ---
 
 ## 🚀 How to View Locally
 
-Simply open `index.html` in any modern web browser (Edge, Chrome, Firefox):
+Double-click **`start_observatory.bat`** (recommended) or run from the repository root:
 ```powershell
-# In PowerShell:
-Start-Process "index.html"
+python acquired.py 1.5 --serve --port 8765 --open-ui
 ```
-Or serve with a simple local server:
-```powershell
-python -m http.server 8000
-```
-Then navigate to `http://localhost:8000` to interact with the radar.
+Then navigate to `http://127.0.0.1:8765/reference/` to inspect running apps, hover for Camera/Mic/Location permissions, and click an icon to toggle permissions or end processes.

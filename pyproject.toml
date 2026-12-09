@@ -5,13 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "observatory-backend"
 version = "2.0.0"
-description = "Lightweight zero-dependency Windows hardware & file-reach telemetry engine for Observatory"
+description = "Lightweight zero-dependency Windows hardware, location, and file-reach telemetry engine for Observatory"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []
 
 [project.scripts]
-observatory-daemon = "observatory_backend.daemon:main"
+observatory-daemon = "acquired:main"
+
+[tool.setuptools]
+py-modules = ["acquired"]
 
 [tool.setuptools.packages.find]
 include = ["observatory_backend*"]
