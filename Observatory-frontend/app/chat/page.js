@@ -17,6 +17,11 @@ import {
   CheckCheck,
   PanelLeftOpen,
   PanelLeftClose,
+  ShieldAlert,
+  ExternalLink,
+  BookmarkPlus,
+  CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import ProtectedRoute from '../../components/auth/ProtectedRoute';
 import Navbar from '../../components/layout/Navbar';
@@ -34,13 +39,28 @@ import {
   appendChatMessage,
   deleteChatThread,
   fetchWatchlistSnapshot,
+  createWatchlistItem,
 } from '../../lib/rtdbService';
+
+const SEVERITY_VARIANT = {
+  CRITICAL: 'critical',
+  HIGH: 'high',
+  MEDIUM: 'medium',
+  LOW: 'low',
+  UNKNOWN: 'neutral',
+};
+
+function mapSeverityToRisk(severity) {
+  const lower = String(severity || '').toLowerCase();
+  if (['critical', 'high', 'medium', 'low'].includes(lower)) return lower;
+  return 'medium';
+}
 
 const STARTER_PROMPTS = [
   'Which apps are currently using my microphone, camera, or location?',
-  'Explain the 4 concentric rings in Observatory and which ring needs closest review.',
+  'Check recent Windows CVEs and give me actionable remediation steps.',
   'Summarize my current Watchlist and suggest concrete hardening steps.',
-  'How do I safely disable Win32 desktop microphone or webcam permissions?',
+  'Explain the 4 concentric rings in Observatory and which ring needs closest review.',
 ];
 
 function deriveThreadTitle(prompt) {
@@ -69,6 +89,13 @@ function ChatWorkspaceInner() {
   const [editingThreadId, setEditingThreadId] = useState(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [assistantMetaByMsgId, setAssistantMetaByMsgId] = useState({});
+  const [lastContextMeta, setLastContextMeta] = useState(null);
+  const [failedRequest, setFailedRequest] = useState(null);
+  const [savingCveId, setSavingCveId] = useState('');
+  const [savedCveIds, setSavedCveIds] = useState(() => new Set());
+  const [toast, setToast] = useState('');
 
   const bottomRef = useRef(null);
   const didSeedPromptRef = useRef(false);
@@ -146,9 +173,33 @@ function ChatWorkspaceInner() {
       }
     }
 
+    const runningApps = apps.filter((a) => a.isRunning);
+    const ringCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    runningApps.forEach((a) => {
+      if (ringCounts[a.ring] !== undefined) ringCounts[a.ring] += 1;
+    });
+
+    const priorityScore = (app) =>
+      (app.hasLiveSensor ? 100 : 0) + (app.fileReach ? 40 : 0) + (app.ring === 4 ? 20 : app.ring * 2);
+
+    const trackedApps = [...runningApps]
+      .sort((a, b) => priorityScore(b) - priorityScore(a))
+      .slice(0, 20)
+      .map((a) => ({
+        appName: a.app_name,
+        processName: a.process_name || '',
+        ring: a.ring,
+        integrityLevel: a.integrityLevel || 'Unknown',
+        micActive: Boolean(a.micActive),
+        camActive: Boolean(a.camActive),
+        locationActive: Boolean(a.locationActive),
+        fileReach: Boolean(a.fileReach),
+        isProtectedCore: Boolean(a.isProtectedCore),
+      }));
+
     const activeSensors = apps
       .filter((a) => a.hasLiveSensor)
-      .slice(0, 12)
+      .slice(0, 15)
       .map((a) => {
         const flags = [
           a.micActive ? 'mic' : '',
@@ -160,25 +211,29 @@ function ChatWorkspaceInner() {
 
     const fileReachApps = apps
       .filter((a) => a.fileReach)
-      .slice(0, 12)
+      .slice(0, 15)
       .map((a) => `${a.app_name} (${(a.file_reach?.folders_touched || []).join('/')})`);
 
-    const sampleApps = apps
-      .filter((a) => a.isRunning)
-      .slice(0, 20)
+    const sampleApps = runningApps
+      .slice(0, 25)
       .map((a) => `${a.app_name} (R${a.ring})`);
 
     return {
       meta: meta || null,
       nonpackagedPermissions: nonpackagedPermissions || null,
+      ringCounts,
+      trackedApps,
       activeSensors,
       fileReachApps,
       sampleApps,
       watchlist: watchlist.slice(0, 15).map((w) => ({
         appName: w.appName,
+        processName: w.processName || '',
+        ring: w.ring || 0,
         riskLevel: w.riskLevel,
         status: w.status,
         cveId: w.cveId || '',
+        notes: w.notes || '',
       })),
     };
   }, [uid, apps, meta, nonpackagedPermissions]);
@@ -223,15 +278,19 @@ function ChatWorkspaceInner() {
     }
   };
 
-  const handleSend = async (promptOverride) => {
+  const handleSend = async (promptOverride, options = {}) => {
+    const isRetry = Boolean(options?.isRetry);
     const content = String(promptOverride ?? input).trim();
     if (!content || sending || !user?.uid) return;
 
     setError('');
-    setInput('');
+    setFailedRequest(null);
+    if (!isRetry) {
+      setInput('');
+    }
     setSending(true);
 
-    let threadId = activeThreadId;
+    let threadId = options?.threadId || activeThreadId;
     const isFreshThread = !threadId || messages.length === 0;
 
     try {
@@ -240,18 +299,20 @@ function ChatWorkspaceInner() {
         const created = await createChatThread(user.uid, deriveThreadTitle(content));
         threadId = created.id;
         setActiveThreadId(threadId);
-      } else if (isFreshThread) {
+      } else if (isFreshThread && !isRetry) {
         updateChatThreadTitle(user.uid, threadId, deriveThreadTitle(content)).catch(() => {});
       }
 
-      // Persist user message to Firebase RTDB
-      await appendChatMessage(user.uid, threadId, { role: 'user', content });
+      // Persist user message to Firebase RTDB (skip on retry so we don't duplicate it)
+      if (!isRetry) {
+        await appendChatMessage(user.uid, threadId, { role: 'user', content });
+      }
 
-      // Send conversation history + live telemetry context to Next.js Gemini/LangChain route
-      const historyPayload = [
-        ...messages.slice(-16).map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user', content },
-      ];
+      // Send extended conversation history (server compresses older turns into memory digest)
+      const priorWindow = isRetry
+        ? messages.slice(-36)
+        : [...messages.slice(-35), { role: 'user', content }];
+      const historyPayload = priorWindow.map((m) => ({ role: m.role, content: m.content }));
 
       const [idToken, context] = await Promise.all([getIdToken(), buildLiveContext()]);
 
@@ -270,19 +331,65 @@ function ChatWorkspaceInner() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data?.error || `Chatbot API returned HTTP ${res.status}.`);
+        setFailedRequest({ content, threadId });
         return;
       }
 
+      if (data?.contextMeta) {
+        setLastContextMeta(data.contextMeta);
+      }
+
       // Persist assistant response to Firebase RTDB
-      await appendChatMessage(user.uid, threadId, {
+      const savedMsg = await appendChatMessage(user.uid, threadId, {
         role: 'assistant',
         content: data.reply,
         model: data.model || 'gemini',
       });
+
+      if (
+        savedMsg?.id &&
+        ((Array.isArray(data?.cveReferences) && data.cveReferences.length > 0) ||
+          data?.contextMeta)
+      ) {
+        setAssistantMetaByMsgId((prev) => ({
+          ...prev,
+          [savedMsg.id]: {
+            contextMeta: data.contextMeta || null,
+            cveReferences: Array.isArray(data.cveReferences) ? data.cveReferences : [],
+          },
+        }));
+      }
     } catch (err) {
       setError(err?.message || 'Failed to send message. Please try again.');
+      setFailedRequest({ content, threadId });
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleSaveCveToWatchlist = async (cve) => {
+    if (!user?.uid || !cve?.id || savingCveId) return;
+    setSavingCveId(cve.id);
+    setError('');
+    try {
+      const hostTag = cve.matchedApps?.length ? cve.matchedApps[0] : 'Advisory';
+      await createWatchlistItem(user.uid, {
+        appName: `${hostTag} · ${cve.id}`,
+        processName: '',
+        cveId: cve.id,
+        riskLevel: mapSeverityToRisk(cve.severity),
+        status: 'monitoring',
+        ring: 0,
+        notes: `${String(cve.description || '').slice(0, 600)}\n\nSource: ${cve.referenceUrl}`,
+        source: 'ai-chat',
+      });
+      setSavedCveIds((prev) => new Set(prev).add(cve.id));
+      setToast(`Saved ${cve.id} to your Watchlist.`);
+      window.setTimeout(() => setToast(''), 2800);
+    } catch (err) {
+      setError(err?.message || 'Failed to save CVE to Watchlist.');
+    } finally {
+      setSavingCveId('');
     }
   };
 
@@ -489,6 +596,46 @@ function ChatWorkspaceInner() {
             </Badge>
           </div>
 
+          {/* Grounding Context Strip */}
+          <div className="px-4 py-2 bg-[var(--surface-subtle)] border-b-2 border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5 text-[10px] font-mono shrink-0">
+            <span className="px-2 py-0.5 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--foreground)] font-bold">
+              {meta?.running_apps_count ?? 0} Running
+            </span>
+            <span className="px-2 py-0.5 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--muted-text)]">
+              R4:{' '}
+              <strong className="text-[var(--foreground)]">
+                {apps.filter((a) => a.isRunning && a.ring === 4).length}
+              </strong>
+            </span>
+            <span className="px-2 py-0.5 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--muted-text)] inline-flex items-center gap-1">
+              <ShieldAlert className="w-3 h-3 text-[var(--accent-orange)]" />
+              Live NVD CVE Grounding
+            </span>
+            {lastContextMeta?.memoryDigestUsed && (
+              <span className="px-2 py-0.5 rounded-full border border-[var(--border-color)] bg-[var(--surface-tinted)] text-[var(--accent-orange)] font-bold">
+                Memory Digest ({lastContextMeta.olderMessagesSummarized} older turns)
+              </span>
+            )}
+            {lastContextMeta?.cveStatus === 'ok' && lastContextMeta.liveCvesCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full border border-emerald-500/60 bg-emerald-500/10 text-[var(--status-optimal)] font-bold">
+                {lastContextMeta.liveCvesCount} CVE{lastContextMeta.liveCvesCount === 1 ? '' : 's'} attached
+              </span>
+            )}
+            {lastContextMeta?.cveStatus === 'rate_limited' && (
+              <span className="px-2 py-0.5 rounded-full border border-amber-500/60 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold">
+                NVD Rate Limited
+              </span>
+            )}
+          </div>
+
+          {/* Toast */}
+          {toast && (
+            <div className="mx-4 mt-3 p-2.5 rounded-xl border-2 border-emerald-500/60 bg-emerald-500/10 text-xs font-mono font-bold text-[var(--status-optimal)] flex items-center gap-2 shrink-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{toast}</span>
+            </div>
+          )}
+
           {/* DB Warning */}
           {dbError && (
             <div className="mx-4 mt-3 p-3 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 text-xs font-mono flex items-start gap-2 shrink-0">
@@ -540,6 +687,8 @@ function ChatWorkspaceInner() {
               <div className="max-w-3xl mx-auto space-y-4">
                 {messages.map((msg) => {
                   const isUser = msg.role === 'user';
+                  const msgMeta = !isUser ? assistantMetaByMsgId[msg.id] : null;
+                  const cveRefs = msgMeta?.cveReferences || [];
                   return (
                     <div
                       key={msg.id}
@@ -563,7 +712,74 @@ function ChatWorkspaceInner() {
                             {msg.content}
                           </p>
                         ) : (
-                          <ChatMessageContent content={msg.content} />
+                          <>
+                            <ChatMessageContent content={msg.content} />
+                            {cveRefs.length > 0 && (
+                              <div className="mt-3 pt-2.5 border-t-2 border-[var(--border-subtle)] space-y-2">
+                                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted-text)] flex items-center gap-1">
+                                  <ShieldAlert className="w-3 h-3 text-[var(--accent-orange)]" />
+                                  Referenced NVD Advisories
+                                </div>
+                                <div className="grid grid-cols-1 gap-2">
+                                  {cveRefs.map((cve) => {
+                                    const isSaved =
+                                      Boolean(cve.inWatchlist) || savedCveIds.has(cve.id);
+                                    return (
+                                      <div
+                                        key={cve.id}
+                                        className="rounded-xl border border-[var(--border-color)] bg-[var(--surface-subtle)] p-2.5 flex flex-wrap items-center justify-between gap-2"
+                                      >
+                                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                          <a
+                                            href={cve.referenceUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="font-mono text-[11px] font-black text-[var(--accent-orange)] hover:underline inline-flex items-center gap-1"
+                                          >
+                                            {cve.id}
+                                            <ExternalLink className="w-2.5 h-2.5" />
+                                          </a>
+                                          <Badge
+                                            variant={SEVERITY_VARIANT[cve.severity] || 'neutral'}
+                                            size="sm"
+                                          >
+                                            {cve.severity}
+                                            {cve.score !== null ? ` ${cve.score.toFixed(1)}` : ''}
+                                          </Badge>
+                                          {cve.matchedApps?.length > 0 && (
+                                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--card-bg)] border border-[var(--border-subtle)] text-[var(--foreground)]">
+                                              Host match: {cve.matchedApps.slice(0, 2).join(', ')}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          disabled={isSaved || savingCveId === cve.id}
+                                          onClick={() => handleSaveCveToWatchlist(cve)}
+                                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono font-bold border border-[var(--border-color)] cursor-pointer transition disabled:opacity-60 disabled:cursor-default ${
+                                            isSaved
+                                              ? 'bg-[#111822] text-emerald-400'
+                                              : 'bg-[var(--card-bg)] text-[var(--foreground)] hover:bg-[var(--accent-orange)] hover:text-white'
+                                          }`}
+                                        >
+                                          {isSaved ? (
+                                            <>
+                                              <CheckCircle2 className="w-3 h-3" /> Tracked
+                                            </>
+                                          ) : (
+                                            <>
+                                              <BookmarkPlus className="w-3 h-3" />
+                                              {savingCveId === cve.id ? 'Saving...' : 'Watchlist'}
+                                            </>
+                                          )}
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </>
                         )}
 
                         <div
@@ -625,19 +841,39 @@ function ChatWorkspaceInner() {
 
           {/* API Error Banner */}
           {error && (
-            <div className="mx-4 mb-2 p-3 rounded-xl border-2 border-red-500/60 bg-red-500/10 text-xs font-mono text-[var(--status-danger)] flex items-start justify-between gap-3 shrink-0">
-              <div className="flex items-start gap-2">
+            <div className="mx-4 mb-2 p-3 rounded-xl border-2 border-red-500/60 bg-red-500/10 text-xs font-mono text-[var(--status-danger)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setError('')}
-                className="cursor-pointer hover:opacity-75"
-                aria-label="Dismiss error"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {failedRequest && (
+                  <button
+                    type="button"
+                    disabled={sending}
+                    onClick={() =>
+                      handleSend(failedRequest.content, {
+                        isRetry: true,
+                        threadId: failedRequest.threadId,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--status-danger)] bg-[var(--card-bg)] text-[var(--status-danger)] font-bold hover:opacity-85 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setFailedRequest(null);
+                  }}
+                  className="cursor-pointer hover:opacity-75"
+                  aria-label="Dismiss error"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           )}
 
