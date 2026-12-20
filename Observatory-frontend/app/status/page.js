@@ -8,6 +8,7 @@ import {
   Layers,
   FolderTree,
 } from 'lucide-react';
+import ProtectedRoute from '../../components/auth/ProtectedRoute';
 import Navbar from '../../components/layout/Navbar';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -20,7 +21,7 @@ import { useObservatory } from '../../context/ObservatoryContext';
  * Displays real collector.json v2.0.0 diagnostics, skeleton tiers,
  * ConsentStore/location status, and recent personal folder events.
  */
-export default function StatusPage() {
+function StatusPageContent() {
   const {
     meta,
     skeleton,
@@ -278,5 +279,13 @@ export default function StatusPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function StatusPage() {
+  return (
+    <ProtectedRoute>
+      <StatusPageContent />
+    </ProtectedRoute>
   );
 }

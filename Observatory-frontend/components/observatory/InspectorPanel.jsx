@@ -12,9 +12,13 @@ import {
   MapPin,
   FolderOpen,
   Shield,
+  BookmarkPlus,
+  Bot,
 } from 'lucide-react';
 import { useObservatory } from '../../context/ObservatoryContext';
+import { useAuth } from '../../context/AuthContext';
 import { buildAppEventLogs } from '../../lib/telemetryAdapter';
+import { createWatchlistItem } from '../../lib/rtdbService';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import LogStream from './LogStream';
@@ -59,6 +63,7 @@ function InspectorIcon({ iconUrl }) {
  * file reach events, and live End Task + Permission controls via acquired.py --serve.
  */
 export default function InspectorPanel() {
+  const { user } = useAuth();
   const {
     selectedNode,
     isInspectorOpen,
@@ -86,6 +91,52 @@ export default function InspectorPanel() {
   const pidList = selectedNode.pids || [];
   const pidCount = pidList.length;
   const eventLogs = buildAppEventLogs(selectedNode);
+
+  const handlePinWatchlist = async () => {
+    if (!user?.uid || activeFeedback.busy) return;
+    setActionState({
+      nodeId: selectedNode.id,
+      busy: true,
+      message: 'Saving to Watchlist...',
+      isError: false,
+      confirmCap: null,
+    });
+    try {
+      await createWatchlistItem(user.uid, {
+        appName: selectedNode.app_name,
+        processName: selectedNode.process_name || '',
+        cveId: '',
+        riskLevel: selectedNode.hasLiveSensor
+          ? 'high'
+          : selectedNode.fileReach
+          ? 'medium'
+          : selectedNode.ring >= 4
+          ? 'medium'
+          : 'low',
+        status: 'monitoring',
+        ring: selectedNode.ring || 0,
+        notes: `Pinned from Sunburst Inspector.\nPath: ${selectedNode.path || 'N/A'}\nSector: ${
+          selectedNode.sectorName || ''
+        }`,
+        source: 'inspector',
+      });
+      setActionState({
+        nodeId: selectedNode.id,
+        busy: false,
+        message: `Saved "${selectedNode.app_name}" to your Watchlist.`,
+        isError: false,
+        confirmCap: null,
+      });
+    } catch (err) {
+      setActionState({
+        nodeId: selectedNode.id,
+        busy: false,
+        message: err?.message || 'Failed to save to Watchlist.',
+        isError: true,
+        confirmCap: null,
+      });
+    }
+  };
 
   const handleTerminate = async () => {
     if (!pidCount || activeFeedback.busy) return;
@@ -423,6 +474,31 @@ export default function InspectorPanel() {
               to enable live End Task and permission toggles.
             </div>
           )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={handlePinWatchlist}
+              disabled={!user?.uid || activeFeedback.busy}
+              icon={BookmarkPlus}
+            >
+              Watchlist
+            </Button>
+            <Link
+              href={`/chat?prompt=${encodeURIComponent(
+                `Explain whether "${selectedNode.app_name}" (${
+                  selectedNode.process_name || 'process'
+                }) in Ring ${selectedNode.ring} poses any privacy risk and what I should check.`
+              )}`}
+              className="w-full"
+            >
+              <Button variant="secondary" size="sm" className="w-full" icon={Bot}>
+                Ask AI
+              </Button>
+            </Link>
+          </div>
 
           <Button
             variant="danger"

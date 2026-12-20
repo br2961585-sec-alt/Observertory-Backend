@@ -1,5 +1,6 @@
 'use client';
 
+import ProtectedRoute from '../../components/auth/ProtectedRoute';
 import AppShell from '../../components/layout/AppShell';
 import Sidebar from '../../components/layout/Sidebar';
 import SystemPulse from '../../components/observatory/SystemPulse';
@@ -13,16 +14,18 @@ import InspectorPanel from '../../components/observatory/InspectorPanel';
  */
 export default function DashboardPage() {
   return (
-    <AppShell
-      sidebar={
-        <Sidebar>
-          <SystemPulse />
-          <ProcessList />
-        </Sidebar>
-      }
-      inspector={<InspectorPanel />}
-    >
-      <SolarCanvas />
-    </AppShell>
+    <ProtectedRoute>
+      <AppShell
+        sidebar={
+          <Sidebar>
+            <SystemPulse />
+            <ProcessList />
+          </Sidebar>
+        }
+        inspector={<InspectorPanel />}
+      >
+        <SolarCanvas />
+      </AppShell>
+    </ProtectedRoute>
   );
 }

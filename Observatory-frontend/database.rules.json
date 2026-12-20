@@ -1,0 +1,90 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "watchlist": {
+          "$itemId": {
+            ".validate": "newData.hasChildren(['appName', 'riskLevel', 'status', 'createdAt', 'updatedAt'])",
+            "appName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160"
+            },
+            "processName": {
+              ".validate": "newData.isString() && newData.val().length <= 160"
+            },
+            "cveId": {
+              ".validate": "newData.isString() && newData.val().length <= 64"
+            },
+            "riskLevel": {
+              ".validate": "newData.isString() && (newData.val() === 'low' || newData.val() === 'medium' || newData.val() === 'high' || newData.val() === 'critical')"
+            },
+            "status": {
+              ".validate": "newData.isString() && (newData.val() === 'monitoring' || newData.val() === 'reviewing' || newData.val() === 'mitigated' || newData.val() === 'trusted')"
+            },
+            "ring": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
+            },
+            "notes": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            },
+            "source": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "chats": {
+          "$threadId": {
+            ".validate": "newData.hasChildren(['title', 'createdAt', 'updatedAt'])",
+            "title": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "messages": {
+              "$messageId": {
+                ".validate": "newData.hasChildren(['role', 'content', 'createdAt'])",
+                "role": {
+                  ".validate": "newData.isString() && (newData.val() === 'user' || newData.val() === 'assistant')"
+                },
+                "content": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16000"
+                },
+                "model": {
+                  ".validate": "newData.isString() && newData.val().length <= 80"
+                },
+                "createdAt": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

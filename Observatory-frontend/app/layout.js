@@ -1,10 +1,12 @@
 import "./globals.css";
+import { AuthProvider } from "../context/AuthContext";
 import { ObservatoryProvider } from "../context/ObservatoryContext";
+import ChatWidget from "../components/chat/ChatWidget";
 
 export const metadata = {
   title: "Observatory // System & Application Telemetry",
   description:
-    "Spatial radial telemetry visualizer and Windows application intelligence workspace.",
+    "Spatial radial telemetry visualizer, per-user security watchlist, CVE advisories, and Gemini AI assistant.",
 };
 
 const themeInitScript = `
@@ -26,9 +28,12 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
-        <ObservatoryProvider>
-          {children}
-        </ObservatoryProvider>
+        <AuthProvider>
+          <ObservatoryProvider>
+            {children}
+            <ChatWidget />
+          </ObservatoryProvider>
+        </AuthProvider>
       </body>
     </html>
   );

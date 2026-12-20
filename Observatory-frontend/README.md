@@ -59,11 +59,31 @@ Then open `http://localhost:3000/dashboard`.
 | **Botony D3 Radar** | `components/observatory/SolarCanvas.jsx`, `lib/botonyRenderer.js` | Interactive D3 v7 4-tier sunburst radar synced bidirectionally with sidebar, inspector drawer, and detail view |
 
 ### Available Routes
-- `/` — Overview & dynamic 4-tier filesystem hierarchy cards
-- `/dashboard` — Live Botony sunburst radar, searchable process sidebar, and inspector controls
-- `/status` — Host diagnostics, daemon connectivity, location/`ConsentStore` scope, and personal file reach log
-- `/settings` — Theme (`Light`/`Dark`/`Match System`), polling interval, ring visibility, and live backend port/user status
-- `/details/[id]` — Deep-dive telemetry, executable path, recent file events, permission controls, and process termination
+- `/` — Public overview, dynamic 4-tier filesystem hierarchy cards, and Tech Sprint 2.0 highlights
+- `/login` & `/register` — Firebase Authentication (Email/Password + Google Sign-In)
+- `/dashboard` *(protected)* — Live Botony sunburst radar, searchable process sidebar, and inspector controls
+- `/watchlist` *(protected)* — Full per-user CRUD security watchlist backed by Firebase Realtime Database
+- `/advisories` *(protected)* — Live NIST NVD CVE 2.0 public REST API explorer (loading, error, empty states)
+- `/chat` *(protected)* — Google Gemini + LangChain AI chatbot with persistent per-user RTDB history
+- `/status` *(protected)* — Host diagnostics, daemon connectivity, location/`ConsentStore` scope, and personal file reach log
+- `/settings` *(protected)* — Theme (`Light`/`Dark`/`Match System`), polling interval, ring visibility, and live backend port/user status
+- `/details/[id]` *(protected)* — Deep-dive telemetry, executable path, recent file events, permission controls, and process termination
+
+---
+
+## Tech Sprint 2.0 Setup (Firebase + Gemini AI)
+
+1. Copy `.env.example` to `.env.local` in `Observatory-frontend/` (never commit `.env.local`):
+   - Fill in `NEXT_PUBLIC_FIREBASE_*` from your Firebase Web App settings.
+   - Add your server-side `GOOGLE_API_KEY` from [Google AI Studio](https://aistudio.google.com/app/apikey).
+   - Optional: override `GEMINI_MODEL` (defaults to `gemini-3.5-flash-lite`).
+2. In **Firebase Console → Authentication → Sign-in method**:
+   - Enable **Email/Password**.
+   - Enable **Google** (select a support email).
+   - Under **Authentication → Settings → Authorized domains**, ensure `localhost` and your deployed domain are listed.
+3. In **Firebase Console → Realtime Database → Rules**:
+   - Paste and **Publish** the contents of [`database.rules.json`](./database.rules.json).
+   - Rules restrict every user strictly to `users/{uid}/watchlist` and `users/{uid}/chats`.
 
 ---
 

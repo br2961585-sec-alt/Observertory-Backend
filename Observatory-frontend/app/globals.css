@@ -168,3 +168,12 @@ body {
   outline: none;
   box-shadow: 3px 3px 0px var(--accent-orange);
 }
+
+/* Hide horizontal scrollbar on compact nav strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

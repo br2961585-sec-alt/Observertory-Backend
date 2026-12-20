@@ -8,15 +8,21 @@ import {
   FolderTree,
   ArrowRight,
   Sliders,
+  Bookmark,
+  ShieldAlert,
+  Bot,
+  Lock,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import { useObservatory } from '../context/ObservatoryContext';
+import { useAuth } from '../context/AuthContext';
 import { getRingConfigForSkeleton } from '../lib/telemetryAdapter';
 
 export default function LandingPage() {
+  const { user } = useAuth();
   const { apps, meta, skeleton, hostInfo, telemetryStatus } = useObservatory();
   const ringConfig = getRingConfigForSkeleton(skeleton);
 
@@ -70,6 +76,21 @@ export default function LandingPage() {
       icon: Sliders,
       desc: 'Monitor Pictures, Documents, Desktop, and Downloads folder touches alongside one-click process termination.',
     },
+    {
+      title: 'Firebase Auth & Watchlist',
+      icon: Lock,
+      desc: 'Sign in with Email/Password or Google Sign-In to manage your per-user security watchlist in Firebase Realtime Database.',
+    },
+    {
+      title: 'Live NVD CVE Advisories',
+      icon: ShieldAlert,
+      desc: 'Query the public NIST NVD CVE 2.0 REST API for Windows apps with loading, error, empty states, and one-click watchlist saves.',
+    },
+    {
+      title: 'Gemini + LangChain AI Chat',
+      icon: Bot,
+      desc: 'Ask Observatory AI about active sensors, concentric rings, and CVEs with persistent per-user chat history.',
+    },
   ];
 
   return (
@@ -102,17 +123,38 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link href="/dashboard">
-              <Button variant="primary" size="lg" className="text-xs md:text-sm">
-                Open Sunburst Dashboard <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            </Link>
-
-            <Link href="/status">
-              <Button variant="secondary" size="lg" className="text-xs md:text-sm">
-                Collector Status
-              </Button>
-            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard">
+                  <Button variant="primary" size="lg" className="text-xs md:text-sm">
+                    Open Sunburst Dashboard <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+                <Link href="/chat">
+                  <Button variant="secondary" size="lg" className="text-xs md:text-sm" icon={Bot}>
+                    Ask Observatory AI
+                  </Button>
+                </Link>
+                <Link href="/watchlist">
+                  <Button variant="secondary" size="lg" className="text-xs md:text-sm" icon={Bookmark}>
+                    Watchlist
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button variant="primary" size="lg" className="text-xs md:text-sm">
+                    Sign In to Observatory <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+                <Link href="/register">
+                  <Button variant="secondary" size="lg" className="text-xs md:text-sm">
+                    Create Account
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Live Summary Strip */}
@@ -217,12 +259,30 @@ export default function LandingPage() {
             <span>· V2 Telemetry &amp; Botony Sunburst</span>
           </div>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 flex-wrap justify-center">
             <Link
               href="/dashboard"
               className="text-[var(--foreground)] hover:text-[var(--accent-orange)] underline"
             >
               Dashboard
+            </Link>
+            <Link
+              href="/watchlist"
+              className="text-[var(--foreground)] hover:text-[var(--accent-orange)] underline"
+            >
+              Watchlist
+            </Link>
+            <Link
+              href="/advisories"
+              className="text-[var(--foreground)] hover:text-[var(--accent-orange)] underline"
+            >
+              Advisories
+            </Link>
+            <Link
+              href="/chat"
+              className="text-[var(--foreground)] hover:text-[var(--accent-orange)] underline"
+            >
+              AI Chat
             </Link>
             <Link
               href="/status"

@@ -13,6 +13,7 @@ import {
   Moon,
   Monitor,
 } from 'lucide-react';
+import ProtectedRoute from '../../components/auth/ProtectedRoute';
 import Navbar from '../../components/layout/Navbar';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -27,7 +28,7 @@ const INTERVAL_OPTIONS = [
   { label: '5000ms (Low Overhead)', ms: 5000 },
 ];
 
-export default function SettingsPage() {
+function SettingsPageContent() {
   const {
     meta,
     skeleton,
@@ -247,5 +248,13 @@ export default function SettingsPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <ProtectedRoute>
+      <SettingsPageContent />
+    </ProtectedRoute>
   );
 }

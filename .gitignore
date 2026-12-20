@@ -35,3 +35,9 @@ desktop.ini
 dist/
 build/
 *.egg-info/
+
+# Environment variables (never commit secrets)
+.env*
+!.env.example
+
+collector.json

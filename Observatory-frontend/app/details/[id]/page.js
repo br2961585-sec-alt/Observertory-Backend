@@ -12,7 +12,10 @@ import {
   Mic,
   Video,
   MapPin,
+  BookmarkPlus,
+  Bot,
 } from 'lucide-react';
+import ProtectedRoute from '../../../components/auth/ProtectedRoute';
 import Navbar from '../../../components/layout/Navbar';
 import Card from '../../../components/ui/Card';
 import Badge from '../../../components/ui/Badge';
@@ -22,7 +25,9 @@ import EmptyState from '../../../components/ui/EmptyState';
 import LoadingState from '../../../components/ui/LoadingState';
 import LogStream from '../../../components/observatory/LogStream';
 import { useObservatory } from '../../../context/ObservatoryContext';
+import { useAuth } from '../../../context/AuthContext';
 import { buildAppEventLogs } from '../../../lib/telemetryAdapter';
+import { createWatchlistItem } from '../../../lib/rtdbService';
 
 function resolvePerm(capData, fallback) {
   if (capData?.permission && capData.permission !== 'Unknown') return capData.permission;
@@ -54,9 +59,10 @@ function DetailAppIcon({ iconUrl }) {
   );
 }
 
-export default function DetailsPage() {
+function DetailsPageContent() {
   const params = useParams();
   const rawId = typeof params?.id === 'string' ? decodeURIComponent(params.id) : '';
+  const { user } = useAuth();
 
   const {
     apps,
@@ -100,6 +106,38 @@ export default function DetailsPage() {
     setBusy(false);
     setActionMsg(data?.message || (data?.ok ? 'Terminated.' : 'Failed to terminate.'));
     setActionErr(!data?.ok);
+  };
+
+  const handlePinToWatchlist = async () => {
+    if (!targetApp || !user?.uid || busy) return;
+    setBusy(true);
+    setActionErr(false);
+    try {
+      await createWatchlistItem(user.uid, {
+        appName: targetApp.app_name,
+        processName: targetApp.process_name || '',
+        cveId: '',
+        riskLevel: targetApp.hasLiveSensor
+          ? 'high'
+          : targetApp.fileReach
+          ? 'medium'
+          : targetApp.ring >= 4
+          ? 'medium'
+          : 'low',
+        status: 'monitoring',
+        ring: targetApp.ring || 0,
+        notes: `Pinned from Process Detail.\nPath: ${targetApp.path || 'N/A'}\nZone: ${
+          targetApp.zone || ''
+        }`,
+        source: 'details',
+      });
+      setActionMsg(`Added "${targetApp.app_name}" to your Watchlist.`);
+    } catch (err) {
+      setActionErr(true);
+      setActionMsg(err?.message || 'Could not add to Watchlist.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleTogglePerm = async (capKey, nextState, confirmNp = false) => {
@@ -208,22 +246,46 @@ export default function DetailsPage() {
             </div>
           </div>
 
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={
-              !controlCaps.control_enabled ||
-              targetApp.isProtectedCore ||
-              !targetApp.pids.length ||
-              busy
-            }
-            onClick={handleTerminate}
-          >
-            <Square className="w-3.5 h-3.5" />
-            {targetApp.isProtectedCore
-              ? 'Protected OS Core'
-              : `End Task (${targetApp.pids.length} PIDs)`}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy || !user?.uid}
+              onClick={handlePinToWatchlist}
+              icon={BookmarkPlus}
+            >
+              Watchlist
+            </Button>
+            <Link
+              href={`/chat?prompt=${encodeURIComponent(
+                `Review the privacy and security posture of "${targetApp.app_name}" (${
+                  targetApp.process_name || 'process'
+                }) running in Ring ${targetApp.ring} (${targetApp.zone}) at ${
+                  targetApp.path || 'unknown path'
+                }.`
+              )}`}
+            >
+              <Button variant="secondary" size="sm" icon={Bot}>
+                Ask AI
+              </Button>
+            </Link>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={
+                !controlCaps.control_enabled ||
+                targetApp.isProtectedCore ||
+                !targetApp.pids.length ||
+                busy
+              }
+              onClick={handleTerminate}
+            >
+              <Square className="w-3.5 h-3.5" />
+              {targetApp.isProtectedCore
+                ? 'Protected OS Core'
+                : `End Task (${targetApp.pids.length} PIDs)`}
+            </Button>
+          </div>
         </div>
 
         {/* Process Header Banner */}
@@ -422,5 +484,13 @@ export default function DetailsPage() {
         />
       </main>
     </div>
+  );
+}
+
+export default function DetailsPage() {
+  return (
+    <ProtectedRoute>
+      <DetailsPageContent />
+    </ProtectedRoute>
   );
 }
