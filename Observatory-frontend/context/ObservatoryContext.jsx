@@ -12,6 +12,8 @@ import {
 } from 'react';
 import {
   AssemblyEngine,
+  getApiBaseUrl,
+  getCollectorUrl,
   normalizeTelemetryApps,
 } from '../lib/telemetryAdapter';
 
@@ -117,7 +119,7 @@ export function ObservatoryProvider({ children }) {
 
   const loadCapabilities = useCallback(async () => {
     try {
-      const res = await fetch('/api/capabilities', { cache: 'no-store' });
+      const res = await fetch(`${getApiBaseUrl()}/api/capabilities`, { cache: 'no-store' });
       if (!res.ok) return;
       const caps = await res.json();
       if (caps) {
@@ -140,7 +142,7 @@ export function ObservatoryProvider({ children }) {
 
   useEffect(() => {
     const engine = new AssemblyEngine({
-      collectorUrl: '/api/telemetry',
+      collectorUrl: getCollectorUrl(),
       refreshInterval: pollIntervalMs,
     });
     engineRef.current = engine;
@@ -224,7 +226,7 @@ export function ObservatoryProvider({ children }) {
 
   const terminateProcesses = useCallback(
     async (pids, includeChildren = true) => {
-      const result = await postControlAction('/api/terminate', {
+      const result = await postControlAction(`${getApiBaseUrl()}/api/terminate`, {
         pids,
         include_children: includeChildren,
       });
@@ -243,7 +245,7 @@ export function ObservatoryProvider({ children }) {
       packageFamilyName = '',
       confirmNonpackaged = false,
     }) => {
-      const result = await postControlAction('/api/permission', {
+      const result = await postControlAction(`${getApiBaseUrl()}/api/permission`, {
         capability,
         state,
         package_family_name: packageFamilyName,
@@ -259,7 +261,7 @@ export function ObservatoryProvider({ children }) {
 
   const openPrivacySettings = useCallback(
     async (capability) => {
-      return postControlAction('/api/open-settings', { capability });
+      return postControlAction(`${getApiBaseUrl()}/api/open-settings`, { capability });
     },
     [postControlAction]
   );

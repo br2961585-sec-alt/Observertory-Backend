@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Mail, Lock, User, Radio, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, Radio, AlertTriangle, ArrowRight, UserCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Navbar from '../layout/Navbar';
 import Card from '../ui/Card';
@@ -55,6 +55,7 @@ function AuthFormInner({ mode = 'login' }) {
     signInWithEmail,
     signUpWithEmail,
     signInWithGoogle,
+    signInAsGuest,
   } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
@@ -124,6 +125,13 @@ function AuthFormInner({ mode = 'login' }) {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGuestSignIn = () => {
+    setLocalError('');
+    clearError();
+    signInAsGuest();
+    router.replace(nextPath);
   };
 
   return (
@@ -266,6 +274,23 @@ function AuthFormInner({ mode = 'login' }) {
               <GoogleGlyph />
               Continue with Google
             </Button>
+
+            <div className="mt-3 space-y-1.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={submitting}
+                onClick={handleGuestSignIn}
+                icon={UserCheck}
+                className="w-full border-dashed"
+              >
+                Continue as Guest (Testing Mode)
+              </Button>
+              <p className="text-[10px] font-mono text-center text-[var(--subtle-text)]">
+                No credentials required — test Dashboard, Sunburst Radar, Details, Advisories &amp; local Watchlist.
+              </p>
+            </div>
 
             <div className="mt-5 pt-4 border-t-2 border-[var(--border-subtle)] text-center text-xs font-mono text-[var(--muted-text)]">
               {isRegister ? (

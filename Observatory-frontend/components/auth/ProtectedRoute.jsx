@@ -26,7 +26,7 @@ export default function ProtectedRoute({ children }) {
         <div className="max-w-md w-full">
           <LoadingState
             message="VERIFYING SESSION..."
-            subtext="Checking Firebase authentication state..."
+            subtext="Checking active session state..."
           />
         </div>
       </div>

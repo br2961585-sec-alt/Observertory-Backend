@@ -578,6 +578,66 @@ class WindowsLiveEngineTests(unittest.TestCase):
                 with open(os.path.join(td, os.path.basename(yt_rel)), "rb") as fp:
                     self.assertEqual(fp.read(8), b"\x89PNG\r\n\x1a\n")
 
+            # Fallback path recovery when launch_path is missing
+            fallback_rel = resolver.resolve_for_app(
+                r"C:\NonExistent\MissingApp.lnk",
+                ring=4,
+                is_running=True,
+                fallback_path=sys.executable,
+            )
+            self.assertIsNotNone(fallback_rel)
+            self.assertTrue(os.path.isfile(os.path.join(td, os.path.basename(fallback_rel))))
+
+    def test_icon_http_server_serves_and_auto_extracts_from_custom_dirs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            icons_dir = os.path.join(td, "custom_icons")
+            state_file = os.path.join(td, "custom_collector.json")
+            with open(state_file, "w", encoding="utf-8") as fp:
+                json.dump({"meta": {"icons_dir": icons_dir}, "apps": []}, fp)
+
+            resolver = IconResolver(icons_dir=icons_dir)
+            rel = resolver.resolve_for_app(sys.executable, ring=4, is_running=True)
+            self.assertIsNotNone(rel)
+            icon_filename = os.path.basename(rel)
+            icon_path = os.path.join(icons_dir, icon_filename)
+            self.assertTrue(os.path.isfile(icon_path))
+
+            # Remove cached PNG on disk to verify on-demand auto-extraction via HTTP
+            os.remove(icon_path)
+            self.assertFalse(os.path.exists(icon_path))
+
+            server, port, _ = create_control_http_server(
+                runtime_dir=ROOT_DIR,
+                port=0,
+                icons_dir=icons_dir,
+                state_file=state_file,
+                icon_resolver=resolver,
+            )
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{port}"
+            try:
+                with urllib.request.urlopen(f"{base}/api/capabilities", timeout=5) as resp:
+                    caps = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(caps["port"], port)
+                    self.assertEqual(os.path.abspath(caps["icons_dir"]), os.path.abspath(icons_dir))
+
+                with urllib.request.urlopen(f"{base}/collector.json", timeout=5) as resp:
+                    snap = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(snap["meta"]["icons_dir"], icons_dir)
+
+                with urllib.request.urlopen(f"{base}/icons/{icon_filename}", timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Content-Type"), "image/png")
+                    self.assertEqual(resp.read(8), b"\x89PNG\r\n\x1a\n")
+
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(f"{base}/icons/nonexistent_0000.png", timeout=5)
+                self.assertEqual(ctx.exception.code, 404)
+            finally:
+                server.shutdown()
+                server.server_close()
+
     def test_spatial_engine_independent(self) -> None:
         skel = scan_user_sectors(force_refresh=True)
         self.assertIn("ring1_windows", skel)

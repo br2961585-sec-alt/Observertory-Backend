@@ -6,13 +6,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function resolveAssemblyPath() {
   const walked = [];
-  let cursor = __dirname;
-  for (let i = 0; i <= 3; i += 1) {
-    walked.push(path.join(cursor, 'assembly.js'));
-    walked.push(path.join(cursor, 'observatory-backend', 'assembly.js'));
-    const parent = path.dirname(cursor);
-    if (!parent || parent === cursor) break;
-    cursor = parent;
+  for (const root of [__dirname, process.cwd()]) {
+    let cursor = path.resolve(root);
+    for (let i = 0; i <= 4; i += 1) {
+      walked.push(path.join(cursor, 'assembly.js'));
+      const parent = path.dirname(cursor);
+      if (!parent || parent === cursor) break;
+      cursor = parent;
+    }
   }
 
   const candidates = Array.from(
@@ -21,7 +22,6 @@ function resolveAssemblyPath() {
         process.env.OBSERVATORY_BACKEND_DIR &&
           path.join(process.env.OBSERVATORY_BACKEND_DIR, 'assembly.js'),
         ...walked,
-        path.resolve(__dirname, '../../backend-v2/assembly.js'),
       ].filter(Boolean)
     )
   );
@@ -29,7 +29,7 @@ function resolveAssemblyPath() {
   const match = candidates.find((candidate) => fs.existsSync(candidate));
   if (!match) {
     throw new Error(
-      '[Observatory] Could not locate V2 backend assembly.js. Set OBSERVATORY_BACKEND_DIR or run Observatory-frontend inside the observatory-backend repository.'
+      '[Observatory] Could not locate backend assembly.js. Set OBSERVATORY_BACKEND_DIR or keep Observatory-frontend inside the backend workspace.'
     );
   }
   return match;

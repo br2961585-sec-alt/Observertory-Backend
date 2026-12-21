@@ -42,6 +42,7 @@ import hashlib
 import http.server
 import json
 import os
+import queue
 import re
 import secrets
 import shutil
@@ -51,6 +52,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 import uuid
 import webbrowser
 import xml.etree.ElementTree as ET
@@ -373,6 +375,15 @@ if IS_WINDOWS:
         wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(_SHFILEINFOW), wintypes.UINT, wintypes.UINT
     ]
     _shell32.SHGetFileInfoW.restype = ctypes.c_size_t
+    if hasattr(_shell32, "ExtractIconExW"):
+        _shell32.ExtractIconExW.argtypes = [
+            wintypes.LPCWSTR,
+            ctypes.c_int,
+            ctypes.POINTER(wintypes.HICON),
+            ctypes.POINTER(wintypes.HICON),
+            wintypes.UINT,
+        ]
+        _shell32.ExtractIconExW.restype = wintypes.UINT
 
     _version.GetFileVersionInfoSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
     _version.GetFileVersionInfoSizeW.restype = wintypes.DWORD
@@ -1484,7 +1495,7 @@ def encode_rgba_png(width: int, height: int, rgba: bytes) -> bytes:
         raise ValueError(f"Expected {expected} RGBA bytes, got {len(rgba)}")
 
     scanlines = b"".join(b"\x00" + rgba[row * stride : (row + 1) * stride] for row in range(height))
-    compressed = zlib.compress(scanlines, level=6)
+    compressed = zlib.compress(scanlines, level=1)
 
     def _chunk(ctype: bytes, data: bytes) -> bytes:
         crc = zlib.crc32(ctype + data) & 0xFFFFFFFF
@@ -1529,7 +1540,7 @@ def _hicon_to_png_bytes(hicon: int) -> Optional[bytes]:
             return None
         w = int(bm.bmWidth)
         h = int(bm.bmHeight) if ii.hbmColor else max(1, int(bm.bmHeight) // 2)
-        if w <= 0 or h <= 0 or w > 256 or h > 256:
+        if w <= 0 or h <= 0 or w > 512 or h > 512:
             return None
 
         hdc = _gdi32.CreateCompatibleDC(None)
@@ -1572,16 +1583,15 @@ def _hicon_to_png_bytes(hicon: int) -> Optional[bytes]:
 
 
 def _find_appx_logo_png(exe_path: str) -> Optional[str]:
-    """Locate crisp Store PNG logo from AppxManifest.xml for WindowsApps binaries."""
-    low = exe_path.lower()
-    if "\\windowsapps\\" not in low:
+    """Locate crisp Store PNG logo from AppxManifest.xml in parent package dirs."""
+    if not exe_path:
         return None
-    cur = os.path.dirname(exe_path)
+    cur = os.path.dirname(os.path.abspath(exe_path))
     manifest = None
     pkg_root = None
     for _ in range(3):
         candidate = os.path.join(cur, "AppxManifest.xml")
-        if os.path.exists(candidate):
+        if os.path.isfile(candidate):
             manifest = candidate
             pkg_root = cur
             break
@@ -1637,50 +1647,109 @@ def _find_appx_logo_png(exe_path: str) -> Optional[str]:
     return None
 
 
-def extract_icon_to_png(launch_path: str, dest_png: str) -> bool:
-    """Extract icon for an .exe, .lnk PWA, or WindowsApps package into a PNG file."""
-    if not launch_path or not os.path.exists(launch_path):
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+_ICON_RETRY_TTL_SEC = 30.0
+
+
+def _is_valid_png_file(path: str) -> bool:
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) <= 24:
+            return False
+        with open(path, "rb") as fp:
+            return fp.read(8) == _PNG_SIGNATURE
+    except OSError:
+        return False
+
+
+def _extract_hicon_png_for_path(candidate_path: str) -> Optional[bytes]:
+    """Try SHGetFileInfoW (large/small) and ExtractIconExW for a binary or .lnk path."""
+    if not IS_WINDOWS or not candidate_path:
+        return None
+    shfi = _SHFILEINFOW()
+    for flags in (0x100, 0x101):  # SHGFI_ICON (large), SHGFI_ICON | SHGFI_SMALLICON
+        try:
+            ok = _shell32.SHGetFileInfoW(
+                candidate_path, 0, ctypes.byref(shfi), ctypes.sizeof(shfi), flags
+            )
+            if ok and shfi.hIcon:
+                try:
+                    png_bytes = _hicon_to_png_bytes(shfi.hIcon)
+                    if png_bytes:
+                        return png_bytes
+                finally:
+                    _user32.DestroyIcon(shfi.hIcon)
+        except Exception:
+            continue
+
+    if hasattr(_shell32, "ExtractIconExW"):
+        h_large = wintypes.HICON()
+        h_small = wintypes.HICON()
+        try:
+            count = _shell32.ExtractIconExW(
+                candidate_path, 0, ctypes.byref(h_large), ctypes.byref(h_small), 1
+            )
+            if count > 0:
+                for handle in (h_large.value, h_small.value):
+                    if handle:
+                        png_bytes = _hicon_to_png_bytes(handle)
+                        if png_bytes:
+                            return png_bytes
+        except Exception:
+            pass
+        finally:
+            if h_large.value:
+                _user32.DestroyIcon(h_large.value)
+            if h_small.value:
+                _user32.DestroyIcon(h_small.value)
+    return None
+
+
+def extract_icon_to_png(
+    launch_path: str, dest_png: str, fallback_path: Optional[str] = None
+) -> bool:
+    """Extract icon for an .exe, .lnk PWA, or Store package into a PNG file with fallbacks."""
+    candidates: List[str] = []
+    for raw_path in (launch_path, fallback_path):
+        if raw_path and raw_path != "Unknown" and os.path.exists(raw_path):
+            norm = os.path.abspath(raw_path)
+            if norm not in candidates:
+                candidates.append(norm)
+    if not candidates:
         return False
 
     parent_dir = os.path.dirname(os.path.abspath(dest_png))
     if parent_dir:
         os.makedirs(parent_dir, exist_ok=True)
-    tmp_png = f"{dest_png}.tmp"
+    tmp_png = f"{dest_png}.{threading.get_ident()}.tmp"
 
-    # Prefer Store PNG logos for WindowsApps packages when present
-    appx_png = _find_appx_logo_png(launch_path)
-    if appx_png:
-        try:
-            shutil.copy2(appx_png, tmp_png)
-            os.replace(tmp_png, dest_png)
-            return True
-        except Exception:
-            if os.path.exists(tmp_png):
-                try:
-                    os.remove(tmp_png)
-                except OSError:
-                    pass
+    for candidate in candidates:
+        appx_png = _find_appx_logo_png(candidate)
+        if appx_png:
+            try:
+                shutil.copy2(appx_png, tmp_png)
+                os.replace(tmp_png, dest_png)
+                return True
+            except Exception:
+                if os.path.exists(tmp_png):
+                    try:
+                        os.remove(tmp_png)
+                    except OSError:
+                        pass
 
     if not IS_WINDOWS:
         return False
 
     did_init = _ole32.CoInitializeEx(None, 0x0) in (0, 1)
-    shfi = _SHFILEINFOW()
     try:
-        ok = _shell32.SHGetFileInfoW(launch_path, 0, ctypes.byref(shfi), ctypes.sizeof(shfi), 0x100)
-        if not ok or not shfi.hIcon:
-            return False
-        try:
-            png_bytes = _hicon_to_png_bytes(shfi.hIcon)
-        finally:
-            _user32.DestroyIcon(shfi.hIcon)
-
-        if not png_bytes:
-            return False
-        with open(tmp_png, "wb") as fp:
-            fp.write(png_bytes)
-        os.replace(tmp_png, dest_png)
-        return True
+        for candidate in candidates:
+            png_bytes = _extract_hicon_png_for_path(candidate)
+            if not png_bytes:
+                continue
+            with open(tmp_png, "wb") as fp:
+                fp.write(png_bytes)
+            os.replace(tmp_png, dest_png)
+            return True
+        return False
     except Exception:
         if os.path.exists(tmp_png):
             try:
@@ -1699,40 +1768,156 @@ def extract_icon_to_png(launch_path: str, dest_png: str) -> bool:
 class IconResolver:
     """
     Lightweight cached app-icon extractor for Rings 2, 3, and 4 ONLY.
+    Uses bounded per-tick sync extraction + background worker + on-demand HTTP extraction.
     Never extracts icons for Ring 1 (Windows Core) or non-running entries.
     """
 
-    def __init__(self, icons_dir: Optional[str] = None, url_prefix: str = "icons") -> None:
-        self.icons_dir = os.path.abspath(icons_dir or os.path.join(CURRENT_DIR, "icons"))
-        self.url_prefix = url_prefix.strip("/")
-        self._mem_cache: Dict[str, Any] = {}
+    def __init__(
+        self,
+        icons_dir: Optional[str] = None,
+        url_prefix: Optional[str] = None,
+        max_sync_per_tick: int = 8,
+    ) -> None:
+        env_icons_dir = os.environ.get("OBSERVATORY_ICONS_DIR", "").strip()
+        self.icons_dir = os.path.abspath(
+            icons_dir or env_icons_dir or os.path.join(CURRENT_DIR, "icons")
+        )
+        raw_prefix = "icons" if url_prefix is None else url_prefix
+        self.url_prefix = raw_prefix.strip("/")
+        self.max_sync_per_tick = max(1, int(max_sync_per_tick))
+        self._sync_extracted_this_tick = 0
+        self._mem_cache: Dict[str, Tuple[float, Optional[str]]] = {}
+        self._known_sources: Dict[str, Tuple[str, str]] = {}
+        self._pending_ids: set = set()
+        self._lock = threading.Lock()
+        self._queue: "queue.Queue[Optional[Tuple[str, str, str, str]]]" = queue.Queue(maxsize=256)
+        self._worker_started = False
 
-    def resolve_for_app(self, launch_path: str, ring: int, is_running: bool = True) -> Optional[str]:
+    def begin_tick(self) -> None:
+        self._sync_extracted_this_tick = 0
+
+    def _ensure_worker(self) -> None:
+        with self._lock:
+            if self._worker_started:
+                return
+            self._worker_started = True
+            t = threading.Thread(
+                target=self._worker_loop,
+                name="ObservatoryIconWorker",
+                daemon=True,
+            )
+            t.start()
+
+    def _worker_loop(self) -> None:
+        while True:
+            item = self._queue.get()
+            if item is None:
+                self._queue.task_done()
+                break
+            norm_key, icon_id, launch_path, fallback_path = item
+            try:
+                dest_png = os.path.join(self.icons_dir, f"{icon_id}.png")
+                rel_url = f"{self.url_prefix}/{icon_id}.png" if self.url_prefix else f"{icon_id}.png"
+                if _is_valid_png_file(dest_png) or extract_icon_to_png(
+                    launch_path, dest_png, fallback_path=fallback_path
+                ):
+                    with self._lock:
+                        self._mem_cache[norm_key] = (time.monotonic(), rel_url)
+                else:
+                    with self._lock:
+                        self._mem_cache[norm_key] = (time.monotonic(), None)
+            except Exception:
+                pass
+            finally:
+                with self._lock:
+                    self._pending_ids.discard(icon_id)
+                self._queue.task_done()
+
+    def ensure_icon_by_id(self, icon_id: str) -> Optional[str]:
+        clean_id = os.path.splitext(os.path.basename(str(icon_id or "").strip()))[0]
+        if not clean_id or not re.match(r"^[a-zA-Z0-9._-]+$", clean_id):
+            return None
+        dest_png = os.path.join(self.icons_dir, f"{clean_id}.png")
+        if _is_valid_png_file(dest_png):
+            return dest_png
+        with self._lock:
+            source = self._known_sources.get(clean_id)
+        if not source:
+            return None
+        launch_path, fallback_path = source
+        if extract_icon_to_png(launch_path, dest_png, fallback_path=fallback_path) and _is_valid_png_file(dest_png):
+            norm_key = normalize_path_key(launch_path)
+            rel_url = f"{self.url_prefix}/{clean_id}.png" if self.url_prefix else f"{clean_id}.png"
+            with self._lock:
+                self._mem_cache[norm_key] = (time.monotonic(), rel_url)
+            return dest_png
+        return None
+
+    def resolve_for_app(
+        self,
+        launch_path: str,
+        ring: int,
+        is_running: bool = True,
+        fallback_path: str = "",
+    ) -> Optional[str]:
         if not is_running or ring not in (2, 3, 4):
             return None
         if not launch_path or launch_path == "Unknown":
-            return None
+            if not fallback_path or fallback_path == "Unknown":
+                return None
+            launch_path = fallback_path
 
         norm_key = normalize_path_key(launch_path)
-        cached = self._mem_cache.get(norm_key, _ICON_MISSING)
-        if cached is not _ICON_MISSING:
-            return cached
+        now = time.monotonic()
+        with self._lock:
+            cached = self._mem_cache.get(norm_key, _ICON_MISSING)
+            if cached is not _ICON_MISSING:
+                cached_ts, cached_val = cached
+                if cached_val is not None or (now - cached_ts) < _ICON_RETRY_TTL_SEC:
+                    return cached_val
 
         icon_id = hashlib.sha1(norm_key.encode("utf-8", errors="ignore")).hexdigest()[:12]
         filename = f"{icon_id}.png"
         dest_png = os.path.join(self.icons_dir, filename)
         rel_url = f"{self.url_prefix}/{filename}" if self.url_prefix else filename
 
-        if os.path.isfile(dest_png):
-            self._mem_cache[norm_key] = rel_url
+        with self._lock:
+            self._known_sources[icon_id] = (launch_path, fallback_path or "")
+
+        if _is_valid_png_file(dest_png):
+            with self._lock:
+                self._mem_cache[norm_key] = (now, rel_url)
             return rel_url
 
-        if os.path.exists(launch_path) and extract_icon_to_png(launch_path, dest_png):
-            self._mem_cache[norm_key] = rel_url
-            return rel_url
+        has_source = os.path.exists(launch_path) or bool(
+            fallback_path and os.path.exists(fallback_path)
+        )
+        if not has_source:
+            with self._lock:
+                self._mem_cache[norm_key] = (now, None)
+            return None
 
-        self._mem_cache[norm_key] = None
-        return None
+        if self._sync_extracted_this_tick < self.max_sync_per_tick:
+            self._sync_extracted_this_tick += 1
+            if extract_icon_to_png(launch_path, dest_png, fallback_path=fallback_path):
+                with self._lock:
+                    self._mem_cache[norm_key] = (now, rel_url)
+                return rel_url
+            with self._lock:
+                self._mem_cache[norm_key] = (now, None)
+            return None
+
+        # Beyond per-tick sync budget: queue asynchronously and return deterministic URL
+        # (HTTP server will extract on demand if requested before worker completes).
+        self._ensure_worker()
+        with self._lock:
+            if icon_id not in self._pending_ids:
+                try:
+                    self._queue.put_nowait((norm_key, icon_id, launch_path, fallback_path or ""))
+                    self._pending_ids.add(icon_id)
+                except queue.Full:
+                    pass
+        return rel_url
 
 
 def get_icons_snapshot(icons_dir: Optional[str] = None) -> Dict[str, Any]:
@@ -2151,9 +2336,12 @@ class PWAShortcutResolver:
 
         app_id_map: Dict[str, Dict[str, str]] = {}
         user_home = os.environ.get("USERPROFILE", "")
+        app_data = os.environ.get("APPDATA") or (
+            os.path.join(user_home, "AppData", "Roaming") if user_home else ""
+        )
         candidates = (
-            os.path.join(user_home, r"AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Chrome Apps"),
-            os.path.join(user_home, r"AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Edge Apps"),
+            os.path.join(app_data, r"Microsoft\Windows\Start Menu\Programs\Chrome Apps") if app_data else "",
+            os.path.join(app_data, r"Microsoft\Windows\Start Menu\Programs\Edge Apps") if app_data else "",
         )
 
         for folder in candidates:
@@ -2552,6 +2740,9 @@ class HardwareAccessChecker:
         loc_index = LocationAccessIndex(reg_loc_list)
         app_file_map = file_summary.get("app_activity", {})
         active_user = getpass.getuser()
+        active_resolver = icon_resolver if icon_resolver is not None else self.icon_resolver
+        if active_resolver and hasattr(active_resolver, "begin_tick"):
+            active_resolver.begin_tick()
 
         apps_by_name: Dict[str, Dict[str, Any]] = {}
         matched_reg_identities = set()
@@ -2623,10 +2814,11 @@ class HardwareAccessChecker:
                 folders_touched = sorted({e["folder"] for e in file_events if "folder" in e})
 
                 group_key = display_name if display_name else proc_name
-                active_resolver = icon_resolver if icon_resolver is not None else self.icon_resolver
                 if group_key not in apps_by_name:
                     icon_rel = (
-                        active_resolver.resolve_for_app(launch_addr, spatial["ring"], is_running=True)
+                        active_resolver.resolve_for_app(
+                            launch_addr, spatial["ring"], is_running=True, fallback_path=exe_path
+                        )
                         if active_resolver
                         else None
                     )
@@ -2678,7 +2870,10 @@ class HardwareAccessChecker:
                         existing["per_app_permissions_supported"] = True
                     if not existing.get("icon") and active_resolver and existing["spatial"]["ring"] > 1:
                         existing["icon"] = active_resolver.resolve_for_app(
-                            launch_addr, existing["spatial"]["ring"], is_running=True
+                            launch_addr,
+                            existing["spatial"]["ring"],
+                            is_running=True,
+                            fallback_path=exe_path,
                         )
                     existing["integrity_level"] = _pick_higher_integrity(
                         existing.get("integrity_level", "Unknown"), integrity
@@ -2851,6 +3046,8 @@ class HardwareAccessChecker:
             "active_location_count": active_location_count,
             "apps_with_file_reach": file_reach_count,
         }
+        if active_resolver is not None:
+            meta_dict["icons_dir"] = active_resolver.icons_dir
 
         return {
             "meta": meta_dict,
@@ -2876,14 +3073,39 @@ class HardwareAccessChecker:
 def create_control_http_server(
     runtime_dir: str,
     token: Optional[str] = None,
-    port: int = 8765,
+    port: Optional[int] = None,
+    host: Optional[str] = None,
+    icons_dir: Optional[str] = None,
+    state_file: Optional[str] = None,
+    icon_resolver: Optional[IconResolver] = None,
     on_terminate: Any = None,
     on_permission: Any = None,
     on_open_settings: Any = None,
     on_after_action: Any = None,
 ) -> Tuple[http.server.ThreadingHTTPServer, int, str]:
-    """Create a loopback-only ThreadingHTTPServer serving UI files + CSRF-protected /api/*."""
+    """Create a loopback/host-configurable ThreadingHTTPServer serving UI files, icons, and /api/*."""
     ctrl_token = token or secrets.token_urlsafe(24)
+    bind_host = (host if host is not None else os.environ.get("OBSERVATORY_HOST", "")).strip() or "127.0.0.1"
+    if port is None:
+        env_port = os.environ.get("OBSERVATORY_PORT", "").strip()
+        bind_port = int(env_port) if env_port.isdigit() else 8765
+    else:
+        bind_port = int(port)
+    resolved_icons_dir = os.path.abspath(
+        icons_dir
+        or (icon_resolver.icons_dir if icon_resolver else "")
+        or os.environ.get("OBSERVATORY_ICONS_DIR", "").strip()
+        or os.path.join(runtime_dir, "icons")
+    )
+    resolved_state_file = os.path.abspath(
+        state_file or os.path.join(runtime_dir, "collector.json")
+    )
+    active_icon_resolver = icon_resolver or IconResolver(icons_dir=resolved_icons_dir)
+    extra_origins = {
+        o.strip().rstrip("/")
+        for o in os.environ.get("OBSERVATORY_ALLOWED_ORIGINS", "").split(",")
+        if o.strip()
+    }
     term_fn = on_terminate or (lambda pids, include_children=True: terminate_app_processes(pids, include_children))
     perm_fn = on_permission or (
         lambda cap, state, pfn="", confirm=False: set_app_capability_permission(cap, state, pfn, confirm)
@@ -2905,11 +3127,17 @@ def create_control_http_server(
 
         def _is_allowed_origin(self) -> bool:
             bound_port = self.server.server_address[1]
+            bound_addr = self.server.server_address[0]
             origin = self.headers.get("Origin")
             if not origin:
                 return True
-            allowed = (f"http://127.0.0.1:{bound_port}", f"http://localhost:{bound_port}")
-            return origin.rstrip("/") in allowed
+            clean_origin = origin.rstrip("/")
+            allowed = {
+                f"http://127.0.0.1:{bound_port}",
+                f"http://localhost:{bound_port}",
+                f"http://{bound_addr}:{bound_port}",
+            } | extra_origins
+            return clean_origin in allowed
 
         def _send_json(self, code: int, data: Dict[str, Any]) -> None:
             body = json.dumps(data).encode("utf-8")
@@ -2918,6 +3146,41 @@ def create_control_http_server(
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _send_bytes(
+            self,
+            code: int,
+            payload: bytes,
+            content_type: str,
+            cache_control: Optional[str] = None,
+        ) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(payload)))
+            if cache_control:
+                self.send_header("Cache-Control", cache_control)
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def _serve_icon_file(self, icon_file: str) -> None:
+            safe_name = os.path.basename(icon_file.strip())
+            if not safe_name or not re.match(r"^[a-zA-Z0-9._-]+\.png$", safe_name, re.IGNORECASE):
+                self._send_json(400, {"ok": False, "message": "Invalid icon filename."})
+                return
+            candidate = os.path.join(resolved_icons_dir, safe_name)
+            if not _is_valid_png_file(candidate):
+                extracted = active_icon_resolver.ensure_icon_by_id(safe_name)
+                if extracted:
+                    candidate = extracted
+            if not _is_valid_png_file(candidate):
+                self._send_json(404, {"ok": False, "message": "Icon not found."})
+                return
+            try:
+                with open(candidate, "rb") as fp:
+                    data = fp.read()
+                self._send_bytes(200, data, "image/png", "public, max-age=300")
+            except OSError:
+                self._send_json(404, {"ok": False, "message": "Icon unavailable."})
 
         def _read_json_body(self) -> Optional[Dict[str, Any]]:
             try:
@@ -2934,22 +3197,62 @@ def create_control_http_server(
                 return None
 
         def do_GET(self) -> None:
-            path = (self.path or "").split("?", 1)[0]
+            parsed = urllib.parse.urlsplit(self.path or "")
+            path = parsed.path
             if path == "/api/capabilities":
                 if not self._is_allowed_origin():
                     self._send_json(403, {"ok": False, "message": "Cross-origin request rejected."})
                     return
+                bound_addr, actual_port = self.server.server_address[:2]
                 self._send_json(
                     200,
                     {
                         "control_enabled": True,
                         "token": ctrl_token,
                         "pid": os.getpid(),
+                        "host": bound_addr,
+                        "port": int(actual_port),
+                        "icons_dir": resolved_icons_dir,
+                        "collector_path": resolved_state_file,
                         "can_terminate": True,
                         "can_toggle_permissions": True,
                     },
                 )
                 return
+
+            if path == "/collector.json":
+                if not os.path.isfile(resolved_state_file):
+                    self._send_json(404, {"ok": False, "message": "collector.json not ready."})
+                    return
+                try:
+                    with open(resolved_state_file, "rb") as fp:
+                        raw_json = fp.read()
+                    self._send_bytes(200, raw_json, "application/json; charset=utf-8")
+                except OSError:
+                    self._send_json(503, {"ok": False, "message": "Failed to read collector.json."})
+                return
+
+            icon_prefix = f"/{active_icon_resolver.url_prefix}/" if active_icon_resolver.url_prefix else "/icons/"
+            if path.startswith(icon_prefix) or path.startswith("/icons/"):
+                rel_name = path.rsplit("/", 1)[-1]
+                self._serve_icon_file(rel_name)
+                return
+
+            if path == "/api/icon":
+                qs = urllib.parse.parse_qs(parsed.query)
+                icon_id = (qs.get("id") or [""])[0]
+                if icon_id:
+                    self._serve_icon_file(f"{os.path.splitext(icon_id)[0]}.png")
+                    return
+                raw_target = (qs.get("path") or [""])[0]
+                if raw_target:
+                    resolved_rel = active_icon_resolver.resolve_for_app(raw_target, ring=4, is_running=True)
+                    if resolved_rel:
+                        self._serve_icon_file(os.path.basename(resolved_rel))
+                        return
+                self._send_json(404, {"ok": False, "message": "Icon not found."})
+                return
+
             super().do_GET()
 
         def do_POST(self) -> None:
@@ -3003,16 +3306,16 @@ def create_control_http_server(
 
             self._send_json(404, {"ok": False, "message": f"Unknown API endpoint: {path}"})
 
-    # Bind to requested port or find first available in port..port+10
-    candidate_ports = [port] if port == 0 else list(range(port, port + 11))
+    # Bind to requested port or find first available in port..port+10, then ephemeral 0
+    candidate_ports = [0] if bind_port == 0 else list(range(bind_port, bind_port + 11)) + [0]
     last_err: Optional[Exception] = None
     for p in candidate_ports:
         try:
-            srv = http.server.ThreadingHTTPServer(("127.0.0.1", p), _ObservatoryHandler)
+            srv = http.server.ThreadingHTTPServer((bind_host, p), _ObservatoryHandler)
             return srv, int(srv.server_address[1]), ctrl_token
         except OSError as exc:
             last_err = exc
-    raise last_err if last_err is not None else OSError(f"Unable to bind localhost HTTP server around port {port}")
+    raise last_err if last_err is not None else OSError(f"Unable to bind HTTP server on {bind_host}:{bind_port}")
 
 
 # ===========================================================================
@@ -3115,12 +3418,17 @@ def run_daemon(
     base_dir: Optional[str] = None,
     once: bool = False,
     serve: bool = False,
-    port: int = 8765,
+    port: Optional[int] = None,
+    host: Optional[str] = None,
     open_ui: bool = False,
 ) -> int:
     runtime_dir = resolve_runtime_dir(base_dir)
     state_file = os.path.abspath(output_path) if output_path else os.path.join(runtime_dir, "collector.json")
     pid_file = os.path.join(runtime_dir, "acquired.pid")
+    server_state_files = list({
+        os.path.join(runtime_dir, "acquired.server.json"),
+        os.path.join(os.path.dirname(state_file), "acquired.server.json"),
+    })
 
     if not once:
         existing_pid = get_running_daemon_pid(pid_file)
@@ -3143,8 +3451,10 @@ def run_daemon(
     if not once:
         file_tracker.start()
 
-    icons_dir = os.path.join(os.path.dirname(state_file), "icons")
-    checker = HardwareAccessChecker(icon_resolver=IconResolver(icons_dir=icons_dir))
+    env_icons_dir = os.environ.get("OBSERVATORY_ICONS_DIR", "").strip()
+    icons_dir = os.path.abspath(env_icons_dir or os.path.join(os.path.dirname(state_file), "icons"))
+    icon_resolver = IconResolver(icons_dir=icons_dir)
+    checker = HardwareAccessChecker(icon_resolver=icon_resolver)
     refresh_lock = threading.Lock()
     wake_event = threading.Event()
     http_server: Optional[http.server.ThreadingHTTPServer] = None
@@ -3166,15 +3476,36 @@ def run_daemon(
         http_server, bound_port, _ = create_control_http_server(
             runtime_dir=runtime_dir,
             port=port,
+            host=host,
+            icons_dir=icons_dir,
+            state_file=state_file,
+            icon_resolver=icon_resolver,
             on_after_action=wake_event.set,
         )
+        bound_host = str(http_server.server_address[0])
+        connect_host = "127.0.0.1" if bound_host in ("0.0.0.0", "::", "") else bound_host
+        server_url = f"http://{connect_host}:{bound_port}"
+        server_info = {
+            "host": connect_host,
+            "bind_host": bound_host,
+            "port": bound_port,
+            "url": server_url,
+            "icons_dir": icons_dir,
+            "collector_path": state_file,
+            "pid": os.getpid(),
+        }
+        for sf in server_state_files:
+            try:
+                atomic_write_json(sf, server_info)
+            except Exception:
+                pass
         http_thread = threading.Thread(
             target=http_server.serve_forever,
             name="ObservatoryControlHTTP",
             daemon=True,
         )
         http_thread.start()
-        ui_url = f"http://127.0.0.1:{bound_port}/reference/"
+        ui_url = f"{server_url}/reference/"
         print(f"\n[*] Observatory: acquired.py daemon + control server running (PID: {os.getpid()})")
         print(f"[*] Radar UI & Control API : {ui_url}")
         if open_ui:
@@ -3248,6 +3579,15 @@ def run_daemon(
                 http_server.server_close()
             except Exception:
                 pass
+            for sf in server_state_files:
+                try:
+                    if os.path.exists(sf):
+                        with open(sf, "r", encoding="utf-8") as f:
+                            info = json.load(f)
+                        if info.get("pid") == os.getpid():
+                            os.remove(sf)
+                except Exception:
+                    pass
         file_tracker.stop()
         if not once and os.path.exists(pid_file):
             try:
@@ -3317,7 +3657,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument("--background", action="store_true", help="Run non-interactively in background")
     parser.add_argument("--once", action="store_true", help="Run a single telemetry snapshot and exit")
     parser.add_argument("--serve", action="store_true", help="Serve UI files and Task-Manager/permission API")
-    parser.add_argument("--port", type=int, default=8765, help="Localhost port for --serve (default: 8765)")
+    parser.add_argument("--host", type=str, default=None, help="Bind host for --serve (env OBSERVATORY_HOST or 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=None, help="Bind port for --serve (env OBSERVATORY_PORT, 0=auto, default 8765)")
     parser.add_argument("--open-ui", action="store_true", help="Open browser to /reference/ when --serve starts")
     parser.add_argument(
         "--engine",
@@ -3345,6 +3686,7 @@ def main(argv: Optional[List[str]] = None, base_dir: Optional[str] = None) -> in
         once=args.once,
         serve=args.serve,
         port=args.port,
+        host=args.host,
         open_ui=args.open_ui,
     )
 

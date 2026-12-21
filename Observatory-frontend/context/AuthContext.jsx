@@ -18,6 +18,40 @@ import {
 import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 
 const AuthContext = createContext(null);
+const GUEST_STORAGE_KEY = 'observatory-guest-session';
+export const GUEST_UID = 'guest';
+
+function createGuestUser() {
+  return {
+    uid: GUEST_UID,
+    displayName: 'Guest Operator',
+    email: '',
+    isAnonymous: true,
+    isGuest: true,
+  };
+}
+
+function hasSavedGuestSession() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(GUEST_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveGuestSession(active) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (active) {
+      window.sessionStorage.setItem(GUEST_STORAGE_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(GUEST_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode restrictions
+  }
+}
 
 function formatAuthError(err) {
   const code = err?.code || '';
@@ -51,22 +85,31 @@ function formatAuthError(err) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(isFirebaseConfigured));
+  const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
-      return undefined;
+      const timer = window.setTimeout(() => {
+        setUser(hasSavedGuestSession() ? createGuestUser() : null);
+        setLoading(false);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => {
-        setUser(firebaseUser || null);
+        if (firebaseUser) {
+          saveGuestSession(false);
+          setUser(firebaseUser);
+        } else {
+          setUser(hasSavedGuestSession() ? createGuestUser() : null);
+        }
         setLoading(false);
       },
       () => {
-        setUser(null);
+        setUser(hasSavedGuestSession() ? createGuestUser() : null);
         setLoading(false);
       }
     );
@@ -91,6 +134,7 @@ export function AuthProvider({ children }) {
       setAuthError('');
       try {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        saveGuestSession(false);
         return cred.user;
       } catch (err) {
         const msg = formatAuthError(err);
@@ -113,6 +157,7 @@ export function AuthProvider({ children }) {
           await cred.user.reload();
           setUser(auth.currentUser || cred.user);
         }
+        saveGuestSession(false);
         return cred.user;
       } catch (err) {
         const msg = formatAuthError(err);
@@ -128,6 +173,7 @@ export function AuthProvider({ children }) {
     setAuthError('');
     try {
       const cred = await signInWithPopup(auth, googleProvider);
+      saveGuestSession(false);
       return cred.user;
     } catch (err) {
       const msg = formatAuthError(err);
@@ -136,10 +182,22 @@ export function AuthProvider({ children }) {
     }
   }, [ensureAuthReady]);
 
-  const logout = useCallback(async () => {
-    if (!auth) return;
+  const signInAsGuest = useCallback(() => {
     setAuthError('');
-    await signOut(auth);
+    saveGuestSession(true);
+    const guestUser = createGuestUser();
+    setUser(guestUser);
+    setLoading(false);
+    return guestUser;
+  }, []);
+
+  const logout = useCallback(async () => {
+    setAuthError('');
+    saveGuestSession(false);
+    setUser(null);
+    if (auth?.currentUser) {
+      await signOut(auth);
+    }
   }, []);
 
   const getIdToken = useCallback(async () => {
@@ -152,10 +210,12 @@ export function AuthProvider({ children }) {
     loading,
     authError,
     isFirebaseConfigured,
+    isGuest: Boolean(user?.isGuest),
     clearError,
     signInWithEmail,
     signUpWithEmail,
     signInWithGoogle,
+    signInAsGuest,
     logout,
     getIdToken,
   };

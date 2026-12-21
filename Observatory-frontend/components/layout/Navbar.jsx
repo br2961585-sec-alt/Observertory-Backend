@@ -73,7 +73,9 @@ export default function Navbar() {
     ? 'Offline'
     : 'Connecting';
 
-  const userLabel = user?.displayName || user?.email?.split('@')[0] || 'Operator';
+  const userLabel = user?.isGuest
+    ? 'Guest'
+    : user?.displayName || user?.email?.split('@')[0] || 'Operator';
 
   return (
     <header className="h-14 bg-[var(--card-bg)] border-b-2 border-[var(--border-color)] px-2.5 sm:px-4 md:px-5 flex items-center justify-between gap-2 select-none shrink-0 z-30 shadow-[0_2px_0_var(--shadow-color)]">
@@ -159,10 +161,14 @@ export default function Navbar() {
         {user ? (
           <div className="flex items-center gap-1.5 pl-1">
             <span
-              title={user.email || userLabel}
+              title={user.isGuest ? 'Guest Testing Session' : user.email || userLabel}
               className="hidden sm:inline-flex items-center gap-1.5 max-w-[120px] px-2.5 py-1 rounded-full border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] text-[10px] font-mono font-bold truncate"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  user.isGuest ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}
+              />
               <span className="truncate">{userLabel}</span>
             </span>
             <Button

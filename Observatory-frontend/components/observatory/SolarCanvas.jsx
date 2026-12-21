@@ -307,7 +307,7 @@ export default function SolarCanvas() {
               <p className="text-xs text-slate-300 leading-relaxed">
                 {hostInfo && !hostInfo.isWindows
                   ? `Running UI on ${hostInfo.platform}. Start Observatory on Windows 10/11 or place a collector.json snapshot in the backend folder.`
-                  : 'No live collector.json snapshot or daemon detected on ports 8765–8775. Launch both services together or start the Python telemetry daemon:'}
+                  : 'No live collector.json snapshot or active backend daemon detected. Launch both services together or start the Python telemetry daemon:'}
               </p>
               <div className="rounded-lg bg-slate-900 border border-slate-700/70 p-2.5 text-[11px] font-mono text-slate-100 space-y-1">
                 <div>Observatory-frontend\start_full_dashboard.bat</div>

@@ -2,6 +2,21 @@ import { AssemblyEngine, RING_DEFS } from '@observatory-assembly';
 
 export { AssemblyEngine, RING_DEFS };
 
+/** Resolve Next.js basePath-aware API base URL (empty string for root deployments). */
+export function getApiBaseUrl() {
+  const raw = (process.env.NEXT_PUBLIC_BASE_PATH || '').trim();
+  if (!raw || raw === '/') return '';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.replace(/\/+$/, '');
+}
+
+/** Resolve collector telemetry endpoint without hardcoding across views. */
+export function getCollectorUrl() {
+  const override = (process.env.NEXT_PUBLIC_COLLECTOR_URL || '').trim();
+  if (override) return override;
+  return `${getApiBaseUrl()}/api/telemetry`;
+}
+
 export const RING_CONFIG = [
   {
     id: 1,
@@ -85,7 +100,7 @@ export function normalizeTelemetryApps(telemetry) {
     return [];
   }
 
-  const engine = new AssemblyEngine({ collectorUrl: '/api/telemetry' });
+  const engine = new AssemblyEngine({ collectorUrl: getCollectorUrl() });
   engine.setSkeleton(telemetry.skeleton || {});
 
   const nameOf = (app) => String((app && (app.app_name || app.process_name)) || '');

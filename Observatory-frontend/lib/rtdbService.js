@@ -9,6 +9,42 @@ import {
 } from 'firebase/database';
 import { db } from './firebase';
 
+const GUEST_UID = 'guest';
+const GUEST_WATCHLIST_KEY = 'observatory-guest-watchlist';
+const GUEST_CHATS_KEY = 'observatory-guest-chats';
+const GUEST_WATCHLIST_EVENT = 'observatory-guest-watchlist-change';
+const GUEST_CHATS_EVENT = 'observatory-guest-chats-change';
+
+function isGuestUid(uid) {
+  return uid === GUEST_UID;
+}
+
+function readGuestStore(key, fallback) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeGuestStore(key, eventName, value) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    window.dispatchEvent(new CustomEvent(eventName));
+  } catch {
+    // Ignore storage quota errors in guest mode
+  }
+}
+
+function genGuestId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 function ensureDb(uid) {
   if (!db) {
     throw new Error(
@@ -45,10 +81,29 @@ function sanitizeRing(value) {
 }
 
 // =========================================================================
-// WATCHLIST CRUD — users/{uid}/watchlist/{itemId}
+// WATCHLIST CRUD — users/{uid}/watchlist/{itemId} (or localStorage for Guest)
 // =========================================================================
 
 export function subscribeWatchlist(uid, onData, onError) {
+  if (isGuestUid(uid)) {
+    const emit = () => {
+      const val = readGuestStore(GUEST_WATCHLIST_KEY, {});
+      const items = Object.entries(val)
+        .map(([id, item]) => ({ id, ...item }))
+        .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+      onData(items);
+    };
+    const timer = window.setTimeout(emit, 0);
+    const onChange = () => emit();
+    window.addEventListener(GUEST_WATCHLIST_EVENT, onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(GUEST_WATCHLIST_EVENT, onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  }
+
   let database;
   try {
     database = ensureDb(uid);
@@ -81,7 +136,6 @@ export function subscribeWatchlist(uid, onData, onError) {
 }
 
 export async function createWatchlistItem(uid, payload) {
-  const database = ensureDb(uid);
   const now = Date.now();
   const appName = sanitizeString(payload.appName, 160);
   if (!appName) {
@@ -101,6 +155,15 @@ export async function createWatchlistItem(uid, payload) {
     updatedAt: now,
   };
 
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_WATCHLIST_KEY, {});
+    const id = genGuestId('wl');
+    store[id] = record;
+    writeGuestStore(GUEST_WATCHLIST_KEY, GUEST_WATCHLIST_EVENT, store);
+    return { id, ...record };
+  }
+
+  const database = ensureDb(uid);
   const listRef = ref(database, `users/${uid}/watchlist`);
   const newRef = push(listRef);
   await set(newRef, record);
@@ -108,7 +171,6 @@ export async function createWatchlistItem(uid, payload) {
 }
 
 export async function updateWatchlistItem(uid, itemId, updates) {
-  const database = ensureDb(uid);
   if (!itemId) {
     throw new Error('Missing watchlist item ID.');
   }
@@ -138,16 +200,33 @@ export async function updateWatchlistItem(uid, itemId, updates) {
     patch.notes = sanitizeString(updates.notes, 2000);
   }
 
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_WATCHLIST_KEY, {});
+    if (store[itemId]) {
+      store[itemId] = { ...store[itemId], ...patch };
+      writeGuestStore(GUEST_WATCHLIST_KEY, GUEST_WATCHLIST_EVENT, store);
+    }
+    return patch;
+  }
+
+  const database = ensureDb(uid);
   const itemRef = ref(database, `users/${uid}/watchlist/${itemId}`);
   await update(itemRef, patch);
   return patch;
 }
 
 export async function deleteWatchlistItem(uid, itemId) {
-  const database = ensureDb(uid);
   if (!itemId) {
     throw new Error('Missing watchlist item ID.');
   }
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_WATCHLIST_KEY, {});
+    delete store[itemId];
+    writeGuestStore(GUEST_WATCHLIST_KEY, GUEST_WATCHLIST_EVENT, store);
+    return;
+  }
+
+  const database = ensureDb(uid);
   const itemRef = ref(database, `users/${uid}/watchlist/${itemId}`);
   await remove(itemRef);
 }
@@ -157,6 +236,35 @@ export async function deleteWatchlistItem(uid, itemId) {
 // =========================================================================
 
 export function subscribeChatThreads(uid, onData, onError) {
+  if (isGuestUid(uid)) {
+    const emit = () => {
+      const val = readGuestStore(GUEST_CHATS_KEY, {});
+      const threads = Object.entries(val)
+        .map(([id, data]) => {
+          const messageMap =
+            data?.messages && typeof data.messages === 'object' ? data.messages : {};
+          return {
+            id,
+            title: data?.title || 'Untitled Chat',
+            createdAt: Number(data?.createdAt) || 0,
+            updatedAt: Number(data?.updatedAt) || 0,
+            messageCount: Object.keys(messageMap).length,
+          };
+        })
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      onData(threads);
+    };
+    const timer = window.setTimeout(emit, 0);
+    const onChange = () => emit();
+    window.addEventListener(GUEST_CHATS_EVENT, onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(GUEST_CHATS_EVENT, onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  }
+
   let database;
   try {
     database = ensureDb(uid);
@@ -197,6 +305,36 @@ export function subscribeChatThreads(uid, onData, onError) {
 }
 
 export function subscribeChatMessages(uid, threadId, onData, onError) {
+  if (isGuestUid(uid)) {
+    const emit = () => {
+      if (!threadId) {
+        onData([]);
+        return;
+      }
+      const store = readGuestStore(GUEST_CHATS_KEY, {});
+      const messageMap = store[threadId]?.messages || {};
+      const messages = Object.entries(messageMap)
+        .map(([id, msg]) => ({
+          id,
+          role: msg?.role === 'assistant' ? 'assistant' : 'user',
+          content: String(msg?.content || ''),
+          model: msg?.model || '',
+          createdAt: Number(msg?.createdAt) || 0,
+        }))
+        .sort((a, b) => a.createdAt - b.createdAt);
+      onData(messages);
+    };
+    const timer = window.setTimeout(emit, 0);
+    const onChange = () => emit();
+    window.addEventListener(GUEST_CHATS_EVENT, onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(GUEST_CHATS_EVENT, onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  }
+
   let database;
   try {
     database = ensureDb(uid);
@@ -237,24 +375,44 @@ export function subscribeChatMessages(uid, threadId, onData, onError) {
 }
 
 export async function createChatThread(uid, title = 'New Observatory Chat') {
-  const database = ensureDb(uid);
   const now = Date.now();
   const thread = {
     title: sanitizeString(title, 120) || 'New Observatory Chat',
     createdAt: now,
     updatedAt: now,
   };
+
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_CHATS_KEY, {});
+    const id = genGuestId('chat');
+    store[id] = { ...thread, messages: {} };
+    writeGuestStore(GUEST_CHATS_KEY, GUEST_CHATS_EVENT, store);
+    return { id, ...thread, messageCount: 0 };
+  }
+
+  const database = ensureDb(uid);
   const newRef = push(ref(database, `users/${uid}/chats`));
   await set(newRef, thread);
   return { id: newRef.key, ...thread, messageCount: 0 };
 }
 
 export async function updateChatThreadTitle(uid, threadId, title) {
-  const database = ensureDb(uid);
   const cleanTitle = sanitizeString(title, 120);
   if (!cleanTitle) {
     throw new Error('Chat title cannot be empty.');
   }
+
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_CHATS_KEY, {});
+    if (store[threadId]) {
+      store[threadId].title = cleanTitle;
+      store[threadId].updatedAt = Date.now();
+      writeGuestStore(GUEST_CHATS_KEY, GUEST_CHATS_EVENT, store);
+    }
+    return;
+  }
+
+  const database = ensureDb(uid);
   await update(ref(database, `users/${uid}/chats/${threadId}`), {
     title: cleanTitle,
     updatedAt: Date.now(),
@@ -262,7 +420,6 @@ export async function updateChatThreadTitle(uid, threadId, title) {
 }
 
 export async function appendChatMessage(uid, threadId, { role, content, model = '' }) {
-  const database = ensureDb(uid);
   const now = Date.now();
   const cleanContent = sanitizeString(content, 16000);
   if (!cleanContent) {
@@ -278,6 +435,19 @@ export async function appendChatMessage(uid, threadId, { role, content, model = 
     message.model = sanitizeString(model, 80);
   }
 
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_CHATS_KEY, {});
+    const id = genGuestId('msg');
+    if (store[threadId]) {
+      store[threadId].messages = store[threadId].messages || {};
+      store[threadId].messages[id] = message;
+      store[threadId].updatedAt = now;
+      writeGuestStore(GUEST_CHATS_KEY, GUEST_CHATS_EVENT, store);
+    }
+    return { id, ...message };
+  }
+
+  const database = ensureDb(uid);
   const msgRef = push(ref(database, `users/${uid}/chats/${threadId}/messages`));
   await set(msgRef, message);
   await update(ref(database, `users/${uid}/chats/${threadId}`), {
@@ -288,16 +458,34 @@ export async function appendChatMessage(uid, threadId, { role, content, model = 
 }
 
 export async function deleteChatThread(uid, threadId) {
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_CHATS_KEY, {});
+    delete store[threadId];
+    writeGuestStore(GUEST_CHATS_KEY, GUEST_CHATS_EVENT, store);
+    return;
+  }
   const database = ensureDb(uid);
   await remove(ref(database, `users/${uid}/chats/${threadId}`));
 }
 
 export async function deleteChatMessage(uid, threadId, messageId) {
+  if (isGuestUid(uid)) {
+    const store = readGuestStore(GUEST_CHATS_KEY, {});
+    if (store[threadId]?.messages) {
+      delete store[threadId].messages[messageId];
+      writeGuestStore(GUEST_CHATS_KEY, GUEST_CHATS_EVENT, store);
+    }
+    return;
+  }
   const database = ensureDb(uid);
   await remove(ref(database, `users/${uid}/chats/${threadId}/messages/${messageId}`));
 }
 
 export async function fetchWatchlistSnapshot(uid) {
+  if (isGuestUid(uid)) {
+    const val = readGuestStore(GUEST_WATCHLIST_KEY, {});
+    return Object.entries(val).map(([id, item]) => ({ id, ...item }));
+  }
   const database = ensureDb(uid);
   const snap = await get(ref(database, `users/${uid}/watchlist`));
   const val = snap.val();

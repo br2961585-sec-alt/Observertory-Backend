@@ -1,5 +1,10 @@
 import * as d3 from 'd3';
-import { AssemblyEngine, RING_DEFS, filterTelemetryByLayers } from './telemetryAdapter';
+import {
+  AssemblyEngine,
+  RING_DEFS,
+  filterTelemetryByLayers,
+  getCollectorUrl,
+} from './telemetryAdapter';
 
 const TAU = Math.PI * 2;
 
@@ -33,7 +38,7 @@ export function mountBotonyRadar({
   onOpenSettings,
 }) {
   const svg = d3.select(svgEl);
-  const engine = new AssemblyEngine({ collectorUrl: '/api/telemetry' });
+  const engine = new AssemblyEngine({ collectorUrl: getCollectorUrl() });
 
   const reduceMotion =
     typeof window !== 'undefined' &&
@@ -1098,7 +1103,7 @@ export function mountBotonyRadar({
           }
           ${
             !controlCaps.control_enabled
-              ? '<div class="hud-feedback is-muted">Start `python acquired.py 1.5 --serve --port 8765` to enable live End Task &amp; permissions.</div>'
+              ? '<div class="hud-feedback is-muted">Start `python acquired.py 1.5 --serve` to enable live End Task &amp; permissions.</div>'
               : ''
           }
           <div class="hud-task-bar">

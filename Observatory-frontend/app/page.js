@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
   Layers,
@@ -12,6 +13,7 @@ import {
   ShieldAlert,
   Bot,
   Lock,
+  UserCheck,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
@@ -22,7 +24,8 @@ import { useAuth } from '../context/AuthContext';
 import { getRingConfigForSkeleton } from '../lib/telemetryAdapter';
 
 export default function LandingPage() {
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, signInAsGuest } = useAuth();
   const { apps, meta, skeleton, hostInfo, telemetryStatus } = useObservatory();
   const ringConfig = getRingConfigForSkeleton(skeleton);
 
@@ -153,6 +156,19 @@ export default function LandingPage() {
                     Create Account
                   </Button>
                 </Link>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  icon={UserCheck}
+                  onClick={() => {
+                    signInAsGuest();
+                    router.push('/dashboard');
+                  }}
+                  className="text-xs md:text-sm border-dashed"
+                >
+                  Try as Guest
+                </Button>
               </>
             )}
           </div>

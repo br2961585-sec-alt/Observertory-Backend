@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   Bot,
@@ -282,6 +283,11 @@ function ChatWorkspaceInner() {
     const isRetry = Boolean(options?.isRetry);
     const content = String(promptOverride ?? input).trim();
     if (!content || sending || !user?.uid) return;
+
+    if (user?.isGuest) {
+      setError('Guest mode cannot call Gemini AI Chat. Sign in with a Firebase account to use AI Chat.');
+      return;
+    }
 
     setError('');
     setFailedRequest(null);
@@ -627,6 +633,20 @@ function ChatWorkspaceInner() {
               </span>
             )}
           </div>
+
+          {user?.isGuest && (
+            <div className="px-4 py-2 bg-amber-500/10 border-b-2 border-amber-500/40 text-xs font-mono flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <span className="text-amber-700 dark:text-amber-300">
+                <strong>Guest Testing Mode:</strong> Live Gemini AI chat requires a signed-in Firebase account. Dashboard, Sunburst Radar, Details, Advisories &amp; local Watchlist work without sign-in.
+              </span>
+              <Link
+                href="/login?next=/chat"
+                className="font-bold text-[var(--accent-orange)] hover:underline shrink-0"
+              >
+                Sign In →
+              </Link>
+            </div>
+          )}
 
           {/* Toast */}
           {toast && (

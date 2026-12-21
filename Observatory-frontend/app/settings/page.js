@@ -225,7 +225,7 @@ function SettingsPageContent() {
               </div>
               <div className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1.5">
                 <span className="text-[var(--subtle-text)]">
-                  Control API ({controlCaps.port ? `:${controlCaps.port}` : '8765–8775'}):
+                  Control API ({controlCaps.port ? `:${controlCaps.port}` : 'auto-discover'}):
                 </span>
                 <span className="font-bold text-[var(--accent-orange)]">
                   {controlCaps.control_enabled ? `Connected (PID ${controlCaps.pid || '?'})` : 'Offline'}

@@ -3,19 +3,27 @@ import os from 'os';
 import path from 'path';
 import { NextResponse } from 'next/server';
 
-// Match acquired.py's fallback bind range (default 8765 .. 8775)
-const DEFAULT_PORTS = Array.from({ length: 11 }, (_, idx) => 8765 + idx);
 const STALE_SNAPSHOT_S = 15;
+const ICON_CACHE_MAX = 256;
+const ICON_CACHE_TTL_MS = 5 * 60 * 1000;
+
+const MIME_BY_EXT = {
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+};
 
 let cachedControlUrl = null;
 let cachedControlToken = null;
+let cachedControlCaps = null;
+const iconMemoryCache = new Map();
 
-function walkUpCandidates(startDir, maxDepth = 3) {
+function walkUpCandidates(startDir, maxDepth = 4) {
   const dirs = [];
   let cursor = path.resolve(startDir);
   for (let i = 0; i <= maxDepth; i += 1) {
     dirs.push(cursor);
-    dirs.push(path.join(cursor, 'observatory-backend'));
     const parent = path.dirname(cursor);
     if (!parent || parent === cursor) break;
     cursor = parent;
@@ -23,26 +31,36 @@ function walkUpCandidates(startDir, maxDepth = 3) {
   return dirs;
 }
 
-/**
- * Resolve the root directory of the untouched V2 backend cleanly from any launch folder.
- */
-export function resolveBackendDir() {
-  const candidates = Array.from(
+function getDiscoverySearchDirs() {
+  return Array.from(
     new Set(
       [
         process.env.OBSERVATORY_BACKEND_DIR,
-        ...walkUpCandidates(process.cwd(), 3),
-        path.resolve(process.cwd(), '../../backend-v2'),
+        process.env.OBSERVATORY_COLLECTOR_PATH
+          ? path.dirname(path.resolve(process.env.OBSERVATORY_COLLECTOR_PATH))
+          : null,
+        ...walkUpCandidates(process.cwd(), 4),
       ].filter(Boolean)
     )
   );
+}
 
+/**
+ * Resolve the backend directory dynamically from env overrides or parent directories.
+ */
+export function resolveBackendDir() {
+  const candidates = getDiscoverySearchDirs();
+
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'acquired.server.json'))) {
+      return dir;
+    }
+  }
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, 'acquired.py'))) {
       return dir;
     }
   }
-
   for (const dir of candidates) {
     if (fs.existsSync(path.join(dir, 'collector.json'))) {
       return dir;
@@ -59,11 +77,103 @@ export function resolveCollectorPath() {
   return path.join(resolveBackendDir(), 'collector.json');
 }
 
-export function resolveIconsDir() {
-  if (process.env.OBSERVATORY_COLLECTOR_PATH) {
-    return path.join(path.dirname(resolveCollectorPath()), 'icons');
+export function resolveServerStatePath() {
+  const collectorDir = path.dirname(resolveCollectorPath());
+  const collectorServerFile = path.join(collectorDir, 'acquired.server.json');
+  if (fs.existsSync(collectorServerFile)) {
+    return collectorServerFile;
   }
-  return path.join(resolveBackendDir(), 'icons');
+  return path.join(resolveBackendDir(), 'acquired.server.json');
+}
+
+export function readServerState() {
+  const candidates = Array.from(
+    new Set([
+      resolveServerStatePath(),
+      ...getDiscoverySearchDirs().map((dir) => path.join(dir, 'acquired.server.json')),
+    ])
+  );
+
+  for (const filePath of candidates) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (parsed && (parsed.url || parsed.port)) {
+        return parsed;
+      }
+    } catch {
+      // Ignore partial/stale runtime discovery file
+    }
+  }
+  return null;
+}
+
+function readCollectorMetaFromDisk() {
+  try {
+    const collectorPath = resolveCollectorPath();
+    if (!fs.existsSync(collectorPath)) return null;
+    const parsed = JSON.parse(fs.readFileSync(collectorPath, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function deriveIconsDirFromSnapshot(snapshot, baseDir) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  if (snapshot.meta?.icons_dir) {
+    return path.resolve(String(snapshot.meta.icons_dir));
+  }
+  if (Array.isArray(snapshot.apps)) {
+    for (const app of snapshot.apps) {
+      const raw = typeof app?.icon === 'string' ? app.icon.trim() : '';
+      if (!raw || /^(https?:|data:|blob:|\/)/i.test(raw)) continue;
+      const slash = raw.lastIndexOf('/');
+      if (slash > 0) {
+        const relPrefix = raw.slice(0, slash);
+        return path.resolve(baseDir, ...relPrefix.split('/').filter(Boolean));
+      }
+    }
+  }
+  return null;
+}
+
+export function resolveIconsDir(snapshot = null) {
+  if (process.env.OBSERVATORY_ICONS_DIR) {
+    return path.resolve(process.env.OBSERVATORY_ICONS_DIR);
+  }
+  const serverState = readServerState();
+  if (serverState?.icons_dir) {
+    return path.resolve(String(serverState.icons_dir));
+  }
+  if (cachedControlCaps?.icons_dir) {
+    return path.resolve(String(cachedControlCaps.icons_dir));
+  }
+
+  const collectorDir = path.dirname(resolveCollectorPath());
+  const fromProvided = deriveIconsDirFromSnapshot(snapshot, collectorDir);
+  if (fromProvided) {
+    return fromProvided;
+  }
+
+  const diskSnap = readCollectorMetaFromDisk();
+  const fromDisk = deriveIconsDirFromSnapshot(diskSnap, collectorDir);
+  if (fromDisk) {
+    return fromDisk;
+  }
+
+  return path.join(collectorDir, 'icons');
+}
+
+function getFallbackProbeTargets() {
+  const host = (process.env.OBSERVATORY_CONTROL_HOST || process.env.OBSERVATORY_HOST || '127.0.0.1').trim();
+  const explicitPort = Number(process.env.OBSERVATORY_CONTROL_PORT || process.env.OBSERVATORY_PORT || 0);
+  if (explicitPort > 0) {
+    return [`http://${host}:${explicitPort}`];
+  }
+  const startPort = Number(process.env.OBSERVATORY_CONTROL_PORT_START || 8765);
+  const count = Math.max(1, Math.min(32, Number(process.env.OBSERVATORY_CONTROL_PORT_COUNT || 11)));
+  return Array.from({ length: count }, (_, idx) => `http://${host}:${startPort + idx}`);
 }
 
 /**
@@ -82,7 +192,7 @@ export function getHostEnvironment(snapshot = null, freshness = 'offline') {
   const backendFound = fs.existsSync(path.join(backendDir, 'acquired.py'));
   const assemblyFound =
     fs.existsSync(path.join(backendDir, 'assembly.js')) ||
-    fs.existsSync(path.resolve(process.cwd(), 'observatory-backend', 'assembly.js'));
+    getDiscoverySearchDirs().some((dir) => fs.existsSync(path.join(dir, 'assembly.js')));
 
   const snapshotUser =
     snapshot?.meta?.active_user || snapshot?.skeleton?.ring4_active_user?.username || '';
@@ -128,7 +238,7 @@ async function checkControlBase(base, timeoutMs) {
 }
 
 /**
- * Probe the loopback HTTP server started by `python acquired.py --serve`.
+ * Probe the HTTP control server started by `acquired.py --serve` without hardcoded ports.
  */
 export async function probeControlServer(forceRefresh = false) {
   if (process.env.OBSERVATORY_CONTROL_URL) {
@@ -137,6 +247,7 @@ export async function probeControlServer(forceRefresh = false) {
       const hit = await checkControlBase(base, 800);
       cachedControlUrl = hit.baseUrl;
       cachedControlToken = hit.caps?.token || null;
+      cachedControlCaps = hit.caps || null;
       return hit;
     } catch {
       return null;
@@ -147,25 +258,155 @@ export async function probeControlServer(forceRefresh = false) {
     try {
       const hit = await checkControlBase(cachedControlUrl, 450);
       cachedControlToken = hit.caps?.token || null;
+      cachedControlCaps = hit.caps || null;
       return hit;
     } catch {
       cachedControlUrl = null;
       cachedControlToken = null;
+      cachedControlCaps = null;
+    }
+  }
+
+  const runtimeServer = readServerState();
+  if (runtimeServer) {
+    const runtimeUrl = (
+      runtimeServer.url ||
+      `http://${runtimeServer.host || '127.0.0.1'}:${runtimeServer.port}`
+    ).replace(/\/+$/, '');
+    try {
+      const hit = await checkControlBase(runtimeUrl, 500);
+      cachedControlUrl = hit.baseUrl;
+      cachedControlToken = hit.caps?.token || null;
+      cachedControlCaps = hit.caps || null;
+      return hit;
+    } catch {
+      // Fall through to candidate probes if runtime file is stale
     }
   }
 
   try {
     const hit = await Promise.any(
-      DEFAULT_PORTS.map((port) => checkControlBase(`http://127.0.0.1:${port}`, 350))
+      getFallbackProbeTargets().map((base) => checkControlBase(base, 350))
     );
     cachedControlUrl = hit.baseUrl;
     cachedControlToken = hit.caps?.token || null;
+    cachedControlCaps = hit.caps || null;
     return hit;
   } catch {
     cachedControlUrl = null;
     cachedControlToken = null;
+    cachedControlCaps = null;
     return null;
   }
+}
+
+function cacheIconEntry(key, buffer, contentType) {
+  if (iconMemoryCache.size >= ICON_CACHE_MAX) {
+    const oldestKey = iconMemoryCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      iconMemoryCache.delete(oldestKey);
+    }
+  }
+  iconMemoryCache.set(key, {
+    buffer,
+    contentType,
+    expiresAt: Date.now() + ICON_CACHE_TTL_MS,
+  });
+}
+
+function detectIconMime(filename, buffer) {
+  if (buffer && buffer.length >= 8) {
+    if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+      return 'image/png';
+    }
+  }
+  const ext = path.extname(filename).toLowerCase();
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
+}
+
+/**
+ * Lightweight, zero-hardcode icon asset fetcher:
+ * 1. Bounded in-memory cache
+ * 2. Auto-discovered local icons directory
+ * 3. Live acquired.py HTTP server (auto-extracts on demand)
+ */
+export async function fetchIconAsset(segments) {
+  const safeSegments = Array.isArray(segments)
+    ? segments.filter((s) => typeof s === 'string' && s.length > 0)
+    : [];
+  if (
+    safeSegments.length === 0 ||
+    safeSegments.some((s) => s === '.' || s === '..' || s.includes('\0') || /[\\/]/.test(s))
+  ) {
+    return { status: 400, buffer: null, contentType: null };
+  }
+
+  const filename = safeSegments[safeSegments.length - 1];
+  const ext = path.extname(filename).toLowerCase();
+  if (!/^[a-zA-Z0-9._-]+$/.test(filename) || !MIME_BY_EXT[ext]) {
+    return { status: 400, buffer: null, contentType: null };
+  }
+
+  const cacheKey = safeSegments.join('/');
+  const cached = iconMemoryCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { status: 200, buffer: cached.buffer, contentType: cached.contentType };
+  }
+
+  const candidateDirs = Array.from(
+    new Set(
+      [
+        resolveIconsDir(),
+        ...getDiscoverySearchDirs().map((dir) => path.join(dir, 'icons')),
+      ].filter(Boolean)
+    )
+  );
+
+  for (const iconsDir of candidateDirs) {
+    const absDir = path.resolve(iconsDir);
+    const resolved = path.resolve(absDir, ...safeSegments);
+    const baseWithSep = absDir.endsWith(path.sep) ? absDir : `${absDir}${path.sep}`;
+    if (!resolved.startsWith(baseWithSep)) continue;
+
+    try {
+      const stat = await fs.promises.stat(resolved);
+      if (stat.isFile() && stat.size > 0) {
+        const buffer = await fs.promises.readFile(resolved);
+        const contentType = detectIconMime(filename, buffer);
+        cacheIconEntry(cacheKey, buffer, contentType);
+        return { status: 200, buffer, contentType };
+      }
+    } catch {
+      // Not in this directory; try next candidate or live server
+    }
+  }
+
+  const server = await probeControlServer();
+  if (server) {
+    const encoded = safeSegments.map((s) => encodeURIComponent(s)).join('/');
+    const candidateUrls = [
+      `${server.baseUrl}/icons/${encoded}`,
+      `${server.baseUrl}/api/icon?id=${encodeURIComponent(path.parse(filename).name)}`,
+    ];
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetchWithTimeout(url, {}, 1200);
+        if (res.ok) {
+          const arr = await res.arrayBuffer();
+          const buffer = Buffer.from(arr);
+          if (buffer.length > 0) {
+            const contentType = res.headers.get('content-type') || detectIconMime(filename, buffer);
+            cacheIconEntry(cacheKey, buffer, contentType);
+            return { status: 200, buffer, contentType };
+          }
+        }
+      } catch {
+        // Ignore upstream timeout and try next fallback
+      }
+    }
+  }
+
+  return { status: 404, buffer: null, contentType: null };
 }
 
 /**
@@ -240,7 +481,7 @@ export async function proxyControlPost(endpoint, request) {
     return NextResponse.json(
       {
         ok: false,
-        message: 'Control server offline. Start `python acquired.py 1.5 --serve --port 8765`.',
+        message: 'Control server offline. Start `python acquired.py 1.5 --serve`.',
       },
       { status: 503 }
     );
@@ -282,6 +523,7 @@ export async function proxyControlPost(endpoint, request) {
   } catch {
     cachedControlUrl = null;
     cachedControlToken = null;
+    cachedControlCaps = null;
     return NextResponse.json(
       { ok: false, message: 'Failed to reach Observatory control server.' },
       { status: 503 }
